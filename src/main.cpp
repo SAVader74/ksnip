@@ -23,6 +23,8 @@
 #endif
 
 #include "src/gui/theme/ModernTheme.h"
+#include <QDir>
+#include <QSettings>
 #include "BuildConfig.h"
 #include "src/bootstrapper/BootstrapperFactory.h"
 #include "src/logging/LogOutputHandler.h"
@@ -41,6 +43,13 @@ int main(int argc, char** argv)
     app.setApplicationName(QLatin1String("ksnip"));
     app.setApplicationVersion(QLatin1String(KSNIP_VERSION));
     app.setDesktopFileName(QLatin1String("org.ksnip.ksnip.desktop"));
+
+    // Portable mode: a file called portable.txt next to ksnip.exe keeps all settings in the "data" folder next to it
+    auto appFolder = QDir(QCoreApplication::applicationDirPath());
+    if (appFolder.exists(QLatin1String("portable.txt"))) {
+        QSettings::setDefaultFormat(QSettings::IniFormat);
+        QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, appFolder.filePath(QLatin1String("data")));
+    }
 
     auto dependencyInjector = new DependencyInjector;
 	DependencyInjectorBootstrapper::BootstrapCore(dependencyInjector);

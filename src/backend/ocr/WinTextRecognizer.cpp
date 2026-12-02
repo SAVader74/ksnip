@@ -24,7 +24,9 @@
 #include <winrt/Windows.Storage.Streams.h>
 
 #include "WinTextRecognizer.h"
+#ifdef KSNIP_AI_OCR
 #include "AiTextRecognizer.h"
+#endif
 
 #include <limits>
 #include <QRegularExpression>
@@ -237,10 +239,12 @@ void WinTextRecognizer::run()
 	QString error;
 	QString text;
 	QString aiError;
+#ifdef KSNIP_AI_OCR
 	if (AiTextRecognizer::isAvailable() && AiTextRecognizer::recognize(mImage, text, aiError) && !text.trimmed().isEmpty()) {
 		emit recognized(text, QStringLiteral("AI, offline"), QString());
 		return;
 	}
+#endif
 
 	// The AI reader is missing or found nothing, the Windows reader is the fallback
 	text = recognizeBest(mImage, language, error);

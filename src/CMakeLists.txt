@@ -219,7 +219,6 @@ elseif (WIN32)
                 ${CMAKE_SOURCE_DIR}/src/gui/snippingArea/WinSnapDetector.cpp
                 ${CMAKE_SOURCE_DIR}/src/backend/ocr/WinTextRecognizer.cpp
                 ${CMAKE_SOURCE_DIR}/src/backend/scrollCapture/WinScrollCapture.cpp
-                ${CMAKE_SOURCE_DIR}/src/backend/ocr/AiTextRecognizer.cpp
                 ${CMAKE_SOURCE_DIR}/src/gui/globalHotKeys/keyHandler/WinKeyHandler.cpp
                 ${CMAKE_SOURCE_DIR}/src/gui/globalHotKeys/KeySequenceToWinKeyCodeTranslator.cpp
                 ${CMAKE_SOURCE_DIR}/src/gui/modelessWindows/ocrWindow/WinOcrWindow.cpp
@@ -321,11 +320,19 @@ endif ()
 target_link_libraries(ksnip ${DEPENDENCY_LIBRARIES})
 
 if (WIN32)
-        # Offline AI text reader (ONNX Runtime), files live in third_party/
+        # Offline AI text reader (ONNX Runtime). Needs the files from scripts/windows/fetch-ai-files.ps1,
+        # without them ksnip still builds and uses the Windows built-in OCR only.
         set(ORT_DIR ${CMAKE_SOURCE_DIR}/third_party/ort_pkg)
-        target_include_directories(ksnip PRIVATE ${ORT_DIR}/build/native/include)
-        target_link_libraries(ksnip ${ORT_DIR}/runtimes/win-x64/native/onnxruntime.lib)
-        set_source_files_properties(${CMAKE_SOURCE_DIR}/src/backend/ocr/AiTextRecognizer.cpp PROPERTIES COMPILE_FLAGS "/std:c++20 /EHsc")
+        if (EXISTS ${ORT_DIR}/runtimes/win-x64/native/onnxruntime.lib)
+                message(STATUS "AI OCR enabled (ONNX Runtime found)")
+                target_sources(ksnip PRIVATE ${CMAKE_SOURCE_DIR}/src/backend/ocr/AiTextRecognizer.cpp)
+                target_include_directories(ksnip PRIVATE ${ORT_DIR}/build/native/include)
+                target_link_libraries(ksnip ${ORT_DIR}/runtimes/win-x64/native/onnxruntime.lib)
+                target_compile_definitions(ksnip PRIVATE KSNIP_AI_OCR)
+                set_source_files_properties(${CMAKE_SOURCE_DIR}/src/backend/ocr/AiTextRecognizer.cpp PROPERTIES COMPILE_FLAGS "/std:c++20 /EHsc")
+        else ()
+                message(STATUS "AI OCR disabled (run scripts/windows/fetch-ai-files.ps1 to enable)")
+        endif ()
 endif ()
 
 if (WIN32)
