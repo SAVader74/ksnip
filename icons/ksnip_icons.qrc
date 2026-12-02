@@ -1,6 +1,8 @@
 <!DOCTYPE RCC><RCC version="1.0">
 <qresource prefix="/icons">
     <file>ksnip.svg</file>
+    <file>menuArrowDark.svg</file>
+    <file>menuArrowLight.svg</file>
 
     <file>light/ksnip.svg</file>
     <file>light/clock.svg</file>

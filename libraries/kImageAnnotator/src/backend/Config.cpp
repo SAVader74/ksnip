@@ -627,6 +627,7 @@ FillModes Config::defaultToolFillMode(Tools toolType)
 		case Tools::Rect:
 		case Tools::Number:
 		case Tools::NumberPointer:
+		case Tools::ArrowNumber:
 		case Tools::Blur:
 		case Tools::Pixelate:
 		case Tools::TextPointer:
@@ -638,7 +639,6 @@ FillModes Config::defaultToolFillMode(Tools toolType)
 		case Tools::Duplicate:
 			return FillModes::NoBorderAndFill;
 		case Tools::NumberArrow:
-		case Tools::ArrowNumber:
 		case Tools::TextArrow:
 			return FillModes::NoBorderAndNoFill;
 		default:
