@@ -117,6 +117,17 @@ void CaptureModePicker::init(const QList<CaptureModes> &captureModes, const QSha
         menu->addAction(action);
     }
 
+#ifdef _WIN32
+    {
+        auto scrollAction = new QAction(this);
+        scrollAction->setText(tr("Scrolling Capture"));
+        scrollAction->setToolTip(tr("Select a scrollable area and ksnip scrolls it and joins the parts into one long image"));
+        scrollAction->setIcon(iconLoader->loadForTheme(QLatin1String("scroll.svg")));
+        connect(scrollAction, &QAction::triggered, this, &CaptureModePicker::scrollCaptureRequested);
+        menu->addAction(scrollAction);
+    }
+#endif
+
     if (!mCaptureActions.isEmpty()) {
         setDefaultAction(mCaptureActions.first());
     }

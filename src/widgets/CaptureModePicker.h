@@ -39,6 +39,7 @@ public:
 
 signals:
     void captureModeSelected(CaptureModes mode) const;
+    void scrollCaptureRequested() const;
 
 private:
     CaptureModes mSelectedCaptureMode;

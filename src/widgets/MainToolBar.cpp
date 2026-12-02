@@ -49,6 +49,7 @@ MainToolBar::MainToolBar(
 	mRedoAction(redoAction)
 {
     connect(mCaptureModePicker, &CaptureModePicker::captureModeSelected, this, &MainToolBar::captureModeSelected);
+    connect(mCaptureModePicker, &CaptureModePicker::scrollCaptureRequested, this, &MainToolBar::scrollCaptureTriggered);
 
 	setStyleSheet(QLatin1String("QToolBar { border: 0px }"));
 
