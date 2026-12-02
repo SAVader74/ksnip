@@ -186,9 +186,7 @@ QMenuBar { padding: 2px; background-color: palette(window); color: palette(windo
 QMenuBar::item { padding: 5px 10px; border-radius: 6px; background: transparent; }
 QMenuBar::item:selected { background: %1; }
 QMenu { background-color: palette(window); color: palette(window-text); border: 1px solid %3; border-radius: 10px; padding: 6px; }
-QMenu::item { padding: 6px 24px 6px 12px; border-radius: 6px; }
-QMenu::item:selected { background: %4; color: white; }
-QMenu::separator { height: 1px; background: %3; margin: 5px 8px; }
+/* Menu items keep the default layout so labels and shortcuts stay spaced correctly */
 
 QTabBar::tab { padding: 6px 14px; border-top-left-radius: 8px; border-top-right-radius: 8px; }
 QTabBar::close-button { image: url(:/icons/%6/tabclose.svg); subcontrol-position: right; border-radius: 4px; padding: 2px; }
