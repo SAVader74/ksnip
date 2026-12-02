@@ -41,6 +41,8 @@ signals:
 	void editRequested();
 	void beautifyRequested();
 	void textRequested();
+	void pinRequested();
+	void uploadRequested();
 
 protected:
 	void paintEvent(QPaintEvent *event) override;
@@ -49,6 +51,7 @@ protected:
 	void mousePressEvent(QMouseEvent *event) override;
 	void mouseMoveEvent(QMouseEvent *event) override;
 	void mouseDoubleClickEvent(QMouseEvent *event) override;
+	void mouseReleaseEvent(QMouseEvent *event) override;
 
 private:
 	QImage mImage;
@@ -57,6 +60,9 @@ private:
 	QTimer mCloseTimer;
 	QPoint mPressPos;
 	bool mIsHovered;
+	bool mIsSwiping;
+	QPoint mPressGlobalPos;
+	QPoint mStartWindowPos;
 
 	void startDrag();
 	QString saveTemporaryFile() const;

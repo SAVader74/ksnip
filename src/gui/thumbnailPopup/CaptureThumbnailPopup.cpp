@@ -34,7 +34,7 @@
 
 namespace {
 const int Margin = 14;       // room for the shadow
-const int PreviewWidth = 360;
+const int PreviewWidth = 440;
 const int PreviewHeight = 170;
 const int Radius = 14;
 const int ButtonRowHeight = 44;
@@ -44,7 +44,8 @@ const int CloseAfterMs = 8000;
 CaptureThumbnailPopup::CaptureThumbnailPopup(const QImage &image, QWidget *parent) :
 	QWidget(parent),
 	mImage(image),
-	mIsHovered(false)
+	mIsHovered(false),
+	mIsSwiping(false)
 {
 	setWindowFlags(Qt::Tool | Qt::FramelessWindowHint | Qt::WindowStaysOnTopHint | Qt::WindowDoesNotAcceptFocus);
 	setAttribute(Qt::WA_TranslucentBackground);
@@ -73,7 +74,7 @@ CaptureThumbnailPopup::CaptureThumbnailPopup(const QImage &image, QWidget *paren
 		button->setToolTip(tip);
 		button->setCursor(Qt::PointingHandCursor);
 		button->setToolButtonStyle(Qt::ToolButtonTextOnly);
-		button->setMinimumWidth(50);
+		button->setMinimumWidth(46);
 		connect(button, &QToolButton::clicked, this, signal);
 		connect(button, &QToolButton::clicked, this, &QWidget::close);
 		layout->addWidget(button);
@@ -84,6 +85,8 @@ CaptureThumbnailPopup::CaptureThumbnailPopup(const QImage &image, QWidget *paren
 	addButton(tr("Edit"), tr("Open in the editor"), &CaptureThumbnailPopup::editRequested);
 	addButton(tr("OCR"), tr("OCR: read the text in the image and copy it"), &CaptureThumbnailPopup::textRequested);
 	addButton(tr("Beautify"), tr("Add a background, rounded corners and shadow"), &CaptureThumbnailPopup::beautifyRequested);
+	addButton(tr("Pin"), tr("Pin the picture to the screen, always on top"), &CaptureThumbnailPopup::pinRequested);
+	addButton(tr("Upload"), tr("Upload the picture"), &CaptureThumbnailPopup::uploadRequested);
 
 	auto closeButton = new QToolButton(this);
 	auto isDark = palette().color(QPalette::Window).lightness() < 128;
@@ -159,13 +162,47 @@ void CaptureThumbnailPopup::leaveEvent(QEvent *)
 void CaptureThumbnailPopup::mousePressEvent(QMouseEvent *event)
 {
 	mPressPos = event->pos();
+	mPressGlobalPos = event->globalPos();
+	mStartWindowPos = pos();
+	mIsSwiping = false;
 }
 
 void CaptureThumbnailPopup::mouseMoveEvent(QMouseEvent *event)
 {
+	if (mIsSwiping) {
+		// Follow the finger or mouse to the right, never to the left of the start
+		move(mStartWindowPos.x() + qMax(0, event->globalPos().x() - mPressGlobalPos.x()), mStartWindowPos.y());
+		setWindowOpacity(qBound(0.25, 1.0 - (pos().x() - mStartWindowPos.x()) / 300.0, 1.0));
+		return;
+	}
+
+	auto delta = event->globalPos() - mPressGlobalPos;
+	if ((event->buttons() & Qt::LeftButton) && mPreviewRect.contains(mPressPos)
+		&& delta.manhattanLength() > QApplication::startDragDistance() && delta.x() > 2 * qAbs(delta.y())) {
+		// A sideways swipe to the right dismisses the preview
+		mIsSwiping = true;
+		mCloseTimer.stop();
+		return;
+	}
+
 	if ((event->buttons() & Qt::LeftButton) && mPreviewRect.contains(mPressPos)
 		&& (event->pos() - mPressPos).manhattanLength() > QApplication::startDragDistance()) {
 		startDrag();
+	}
+}
+
+void CaptureThumbnailPopup::mouseReleaseEvent(QMouseEvent *)
+{
+	if (!mIsSwiping) {
+		return;
+	}
+	mIsSwiping = false;
+	if (pos().x() - mStartWindowPos.x() > 90) {
+		close();
+	} else {
+		move(mStartWindowPos);
+		setWindowOpacity(1.0);
+		mCloseTimer.start(CloseAfterMs / 2);
 	}
 }
 

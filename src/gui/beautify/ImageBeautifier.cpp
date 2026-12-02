@@ -22,9 +22,28 @@
 #include <QLinearGradient>
 #include <QCoreApplication>
 
+namespace {
+// Average colour of the outermost pixels of the picture
+QColor edgeColor(const QImage &image)
+{
+	qint64 r = 0, g = 0, b = 0, n = 0;
+	auto add = [&](int x, int y) { auto c = image.pixelColor(x, y); r += c.red(); g += c.green(); b += c.blue(); ++n; };
+	for (int x = 0; x < image.width(); x += qMax(1, image.width() / 60)) { add(x, 0); add(x, image.height() - 1); }
+	for (int y = 0; y < image.height(); y += qMax(1, image.height() / 60)) { add(0, y); add(image.width() - 1, y); }
+	return n == 0 ? QColor(Qt::white) : QColor(static_cast<int>(r / n), static_cast<int>(g / n), static_cast<int>(b / n));
+}
+
+QImage coverFill(const QImage &source, const QSize &size)
+{
+	auto scaled = source.scaled(size, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);
+	return scaled.copy((scaled.width() - size.width()) / 2, (scaled.height() - size.height()) / 2, size.width(), size.height());
+}
+}
+
 QList<BeautifyPreset> ImageBeautifier::presets()
 {
 	auto name = [](const char *text) { return QCoreApplication::translate("ImageBeautifier", text); };
+	auto p = [&](const char *n, uint colour) { return BeautifyPreset{ name(n), QColor::fromRgb(colour), QColor::fromRgb(colour), false, 7 }; };
 	auto g = [&](const char *n, uint from, uint to) { return BeautifyPreset{ name(n), QColor::fromRgb(from), QColor::fromRgb(to), false, 0 }; };
 	return {
 		g("Ocean", 0x36d1dc, 0x5b86e5), g("Sunset", 0xff9a5a, 0xe84a8a), g("Violet", 0x8e6bff, 0x4a2fc4), g("Mint", 0x7ee8b0, 0x2aa88a),
@@ -35,7 +54,12 @@ QList<BeautifyPreset> ImageBeautifier::presets()
 		g("Slate", 0x4a5568, 0x1f2530), g("Soft white", 0xf6f7fb, 0xdde1ea), g("Paper", 0xffffff, 0xf0f0f0), g("Ink", 0x111111, 0x000000),
 		{ name("Blurred screenshot"), QColor(), QColor(), false, 2 },
 		{ name("Dark blurred screenshot"), QColor(), QColor(), false, 3 },
+		{ name("Wallpaper"), QColor(), QColor(), false, 4 },
+		{ name("Blurred wallpaper"), QColor(), QColor(), false, 5 },
+		{ name("Your own picture"), QColor(), QColor(), false, 6 },
 		{ name("Transparent"), QColor(), QColor(), true, 1 },
+		p("Black", 0x111111), p("White", 0xffffff), p("Red", 0xe5484d), p("Orange", 0xf76b15), p("Yellow", 0xf5d90a), p("Green", 0x30a46c), p("Blue", 0x0091ff), p("Purple", 0x8e4ec6),
+		p("Graphite", 0x2a2a2e), p("Light grey", 0xf1f3f5), p("Pink", 0xffb3b8), p("Peach", 0xffcf99), p("Cream", 0xfff2a8), p("Light green", 0xb6e9c8), p("Light blue", 0xb3dcff), p("Lilac", 0xd8c3f5),
 	};
 }
 
@@ -57,8 +81,9 @@ QImage ImageBeautifier::apply(const QImage &image, const BeautifyOptions &option
 	auto shadow = qMax(0, options.shadow);
 
 	// The picture sits in the middle, the canvas grows to the chosen shape
-	int width = image.width() + 2 * padding;
-	int height = image.height() + 2 * padding;
+	auto inset = qMax(0, options.inset);
+	int width = image.width() + 2 * (padding + inset);
+	int height = image.height() + 2 * (padding + inset);
 	static const double ratios[] = { 0, 16.0 / 9, 9.0 / 16, 1.0, 4.0 / 3, 3.0 / 4, 4.0 / 5 };
 	auto ratio = ratios[qBound(0, options.ratio, 6)];
 	if (ratio > 0) {
@@ -72,7 +97,13 @@ QImage ImageBeautifier::apply(const QImage &image, const BeautifyOptions &option
 	painter.setRenderHint(QPainter::Antialiasing);
 	painter.setRenderHint(QPainter::SmoothPixmapTransform);
 
-	if (preset.kind == 2 || preset.kind == 3) {
+	if ((preset.kind >= 4 && preset.kind <= 6) && !options.background.isNull()) {
+		auto base = options.background;
+		if (preset.kind == 5) { base = base.scaled(qMax(4, base.width() / 24), qMax(4, base.height() / 24), Qt::KeepAspectRatio, Qt::SmoothTransformation); }
+		painter.drawImage(0, 0, coverFill(base, QSize(width, height)));
+	} else if ((preset.kind >= 4 && preset.kind <= 6)) {
+		painter.fillRect(result.rect(), QColor(0x3a, 0x3f, 0x4b));
+	} else if (preset.kind == 2 || preset.kind == 3) {
 		// A heavily blurred, enlarged copy of the screenshot itself
 		auto tiny = image.scaled(qMax(4, width / 28), qMax(4, height / 28), Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);
 		auto blurred = tiny.scaled(width, height, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);
@@ -87,14 +118,24 @@ QImage ImageBeautifier::apply(const QImage &image, const BeautifyOptions &option
 
 	QRectF imageRect((width - image.width()) / 2.0, (height - image.height()) / 2.0, image.width(), image.height());
 
+	// The frame (inset) sits between the shadow and the picture
+	QRectF frameRect = imageRect.adjusted(-inset, -inset, inset, inset);
+	auto frameRadius = radius + inset * 0.5;
+
 	if (shadow > 0) {
 		painter.setPen(Qt::NoPen);
 		auto yOffset = shadow / 3.0;
 		for (int i = shadow; i > 0; --i) {
 			auto strength = 1.0 - static_cast<double>(i) / shadow;
 			painter.setBrush(QColor(0, 0, 0, static_cast<int>(2 + 22.0 * strength * strength)));
-			painter.drawRoundedRect(imageRect.adjusted(-i, -i + yOffset, i, i + yOffset), radius + i, radius + i);
+			painter.drawRoundedRect(frameRect.adjusted(-i, -i + yOffset, i, i + yOffset), frameRadius + i, frameRadius + i);
 		}
+	}
+
+	if (inset > 0) {
+		painter.setPen(Qt::NoPen);
+		painter.setBrush(options.autoBalance ? edgeColor(image) : QColor(255, 255, 255, 235));
+		painter.drawRoundedRect(frameRect, frameRadius, frameRadius);
 	}
 
 	QPainterPath clip;

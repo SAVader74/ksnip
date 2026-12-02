@@ -18,6 +18,8 @@
 #include "BeautifyDialog.h"
 
 #include <QButtonGroup>
+#include <QCheckBox>
+#include <QFileDialog>
 #include <QComboBox>
 #include <QDialogButtonBox>
 #include <QGridLayout>
@@ -28,17 +30,38 @@
 #include <QPainterPath>
 #include <QPixmap>
 #include <QPushButton>
+#include <QScrollArea>
 #include <QSettings>
 #include <QSlider>
 #include <QToolButton>
 #include <QVBoxLayout>
+
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
+
+namespace {
+QImage currentWallpaper()
+{
+#ifdef _WIN32
+	wchar_t path[MAX_PATH] = {};
+	if (SystemParametersInfoW(SPI_GETDESKWALLPAPER, MAX_PATH, path, 0) && path[0] != 0) {
+		return QImage(QString::fromWCharArray(path));
+	}
+#endif
+	return QImage();
+}
+}
 
 namespace {
 const QString Group = QStringLiteral("Beautify");
 const int SwatchSize = 34;
 const int SwatchColumns = 7;
 
-QIcon swatchIcon(const BeautifyPreset &preset)
+QIcon swatchIcon(const BeautifyPreset &preset, const QImage &picture)
 {
 	QPixmap pixmap(SwatchSize * 2, SwatchSize * 2);
 	pixmap.fill(Qt::transparent);
@@ -48,14 +71,23 @@ QIcon swatchIcon(const BeautifyPreset &preset)
 	path.addRoundedRect(QRectF(2, 2, SwatchSize * 2 - 4, SwatchSize * 2 - 4), 14, 14);
 	painter.setClipPath(path);
 
-	if (preset.kind == 1) {
+	if ((preset.kind == 4 || preset.kind == 5) && !picture.isNull()) {
+		auto cover = picture.scaled(pixmap.size(), Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);
+		if (preset.kind == 5) { cover = cover.scaled(6, 6, Qt::IgnoreAspectRatio, Qt::SmoothTransformation).scaled(pixmap.size(), Qt::IgnoreAspectRatio, Qt::SmoothTransformation); }
+		painter.drawImage(0, 0, cover);
+	} else if ((preset.kind >= 4 && preset.kind <= 6)) {
+		painter.fillRect(pixmap.rect(), QColor(0x3a, 0x3f, 0x4b));
+		painter.setPen(QPen(QColor(255, 255, 255, 230), 6, Qt::SolidLine, Qt::RoundCap));
+		painter.drawLine(SwatchSize - 12, SwatchSize, SwatchSize + 12, SwatchSize);
+		painter.drawLine(SwatchSize, SwatchSize - 12, SwatchSize, SwatchSize + 12);
+	} else if (preset.kind == 1) {
 		// Checkerboard means transparent
 		for (int y = 0; y < 4; ++y) {
 			for (int x = 0; x < 4; ++x) {
 				painter.fillRect(2 + x * 16, 2 + y * 16, 16, 16, ((x + y) % 2) ? QColor(0xc9, 0xcc, 0xd4) : QColor(0xf3, 0xf4, 0xf7));
 			}
 		}
-	} else if (preset.kind >= 2) {
+	} else if (preset.kind >= 2 && preset.kind <= 3) {
 		QLinearGradient gradient(0, 0, SwatchSize * 2, SwatchSize * 2);
 		gradient.setColorAt(0, QColor(0xe9, 0x8f, 0x5b));
 		gradient.setColorAt(0.5, QColor(0x8f, 0x7b, 0xd9));
@@ -83,16 +115,21 @@ BeautifyDialog::BeautifyDialog(const QImage &image, QWidget *parent) :
 	mPaddingSlider(new QSlider(Qt::Horizontal, this)),
 	mRadiusSlider(new QSlider(Qt::Horizontal, this)),
 	mShadowSlider(new QSlider(Qt::Horizontal, this)),
+	mInsetSlider(new QSlider(Qt::Horizontal, this)),
+	mBalanceCheck(new QCheckBox(tr("Frame matches the picture edges"), this)),
+	mWallpaper(currentWallpaper()),
+	mLastPreset(0),
 	mPreview(new QLabel(this))
 {
 	setWindowTitle(tr("Beautify"));
 	setWindowFlag(Qt::WindowContextHelpButtonHint, false);
-	setMinimumSize(900, 560);
-	resize(1000, 620);
+	setMinimumSize(900, 680);
+	resize(1020, 720);
 
 	mPaddingSlider->setRange(0, 240);
 	mRadiusSlider->setRange(0, 60);
 	mShadowSlider->setRange(0, 80);
+	mInsetSlider->setRange(0, 80);
 
 	BeautifyOptions defaults;
 	QSettings settings;
@@ -101,6 +138,8 @@ BeautifyDialog::BeautifyDialog(const QImage &image, QWidget *parent) :
 	mPaddingSlider->setValue(settings.value(QStringLiteral("Padding"), defaults.padding).toInt());
 	mRadiusSlider->setValue(settings.value(QStringLiteral("Radius"), defaults.cornerRadius).toInt());
 	mShadowSlider->setValue(settings.value(QStringLiteral("Shadow"), defaults.shadow).toInt());
+	mInsetSlider->setValue(settings.value(QStringLiteral("Inset"), 0).toInt());
+	mBalanceCheck->setChecked(settings.value(QStringLiteral("Balance"), false).toBool());
 	auto savedRatio = settings.value(QStringLiteral("Ratio"), 0).toInt();
 	settings.endGroup();
 
@@ -109,14 +148,21 @@ BeautifyDialog::BeautifyDialog(const QImage &image, QWidget *parent) :
 	mPreview->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
 	mPreview->setStyleSheet(QStringLiteral("QLabel { border: 1px solid palette(mid); border-radius: 12px; background: palette(base); }"));
 
-	// Panel on the right: backgrounds first, like the popular Mac apps
-	auto grid = new QGridLayout;
-	grid->setSpacing(8);
+	// Panel on the right: backgrounds first, in three groups like the popular Mac apps
+	auto title = [this](const QString &text) {
+		auto label = new QLabel(text, this);
+		label->setStyleSheet(QStringLiteral("QLabel { font-weight: 600; }"));
+		return label;
+	};
+
+	QGridLayout *grids[3];
+	int counts[3] = { 0, 0, 0 };
+	for (auto &g : grids) { g = new QGridLayout; g->setSpacing(8); }
 	auto presets = ImageBeautifier::presets();
 	for (int i = 0; i < presets.size(); ++i) {
 		auto button = new QToolButton(this);
 		button->setCheckable(true);
-		button->setIcon(swatchIcon(presets.at(i)));
+		button->setIcon(swatchIcon(presets.at(i), mWallpaper));
 		button->setIconSize(QSize(SwatchSize, SwatchSize));
 		button->setToolTip(presets.at(i).name);
 		button->setProperty("swatch", true);
@@ -125,23 +171,27 @@ BeautifyDialog::BeautifyDialog(const QImage &image, QWidget *parent) :
 											 "QToolButton:hover { border-color: palette(mid); } "
 											 "QToolButton:checked { border-color: palette(highlight); }"));
 		mSwatches->addButton(button, i);
-		grid->addWidget(button, i / SwatchColumns, i % SwatchColumns);
+		auto kind = presets.at(i).kind;
+		auto group = kind == 0 ? 0 : (kind == 7 ? 2 : 1);
+		grids[group]->addWidget(button, counts[group] / SwatchColumns, counts[group] % SwatchColumns);
+		++counts[group];
 	}
+	// A saved "own picture" choice cannot be restored, the picture is gone
+	if (presets.value(savedPreset).kind == 6) { savedPreset = 0; }
 	if (auto saved = mSwatches->button(qBound(0, savedPreset, presets.size() - 1))) { saved->setChecked(true); }
+	mLastPreset = qMax(0, mSwatches->checkedId());
 
 	mRatioCombo->addItems(ImageBeautifier::ratioNames());
 	mRatioCombo->setCurrentIndex(qBound(0, savedRatio, mRatioCombo->count() - 1));
 
-	auto title = [this](const QString &text) {
-		auto label = new QLabel(text, this);
-		label->setStyleSheet(QStringLiteral("QLabel { font-weight: 600; }"));
-		return label;
-	};
-
 	auto panel = new QVBoxLayout;
 	panel->setSpacing(10);
-	panel->addWidget(title(tr("Background")));
-	panel->addLayout(grid);
+	panel->addWidget(title(tr("Gradients")));
+	panel->addLayout(grids[0]);
+	panel->addWidget(title(tr("Wallpaper, blur and picture")));
+	panel->addLayout(grids[1]);
+	panel->addWidget(title(tr("Plain colour")));
+	panel->addLayout(grids[2]);
 	panel->addSpacing(8);
 	panel->addWidget(title(tr("Shape")));
 	panel->addWidget(mRatioCombo);
@@ -149,6 +199,8 @@ BeautifyDialog::BeautifyDialog(const QImage &image, QWidget *parent) :
 	panel->addWidget(createSlider(tr("Padding"), mPaddingSlider, 240));
 	panel->addWidget(createSlider(tr("Corner radius"), mRadiusSlider, 60));
 	panel->addWidget(createSlider(tr("Shadow"), mShadowSlider, 80));
+	panel->addWidget(createSlider(tr("Frame (inset)"), mInsetSlider, 80));
+	panel->addWidget(mBalanceCheck);
 	panel->addStretch();
 
 	auto buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
@@ -157,12 +209,25 @@ BeautifyDialog::BeautifyDialog(const QImage &image, QWidget *parent) :
 	connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
 	connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
 	connect(this, &QDialog::accepted, this, [this]() { saveOptions(); });
-	panel->addWidget(buttons);
+
+	auto content = new QWidget;
+	content->setLayout(panel);
+	panel->setContentsMargins(4, 0, 12, 0);
+	auto scroll = new QScrollArea(this);
+	scroll->setWidget(content);
+	scroll->setWidgetResizable(true);
+	scroll->setFrameShape(QFrame::NoFrame);
+	scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+	scroll->viewport()->setAutoFillBackground(false);
+	content->setAutoFillBackground(false);
 
 	auto side = new QWidget(this);
-	side->setFixedWidth(SwatchColumns * (SwatchSize + 8) + (SwatchColumns - 1) * 8 + 8);
-	side->setLayout(panel);
-	panel->setContentsMargins(4, 0, 0, 0);
+	side->setFixedWidth(SwatchColumns * (SwatchSize + 8) + (SwatchColumns - 1) * 8 + 40);
+	auto sideLayout = new QVBoxLayout(side);
+	sideLayout->setContentsMargins(0, 0, 0, 0);
+	sideLayout->setSpacing(10);
+	sideLayout->addWidget(scroll, 1);
+	sideLayout->addWidget(buttons);
 
 	auto layout = new QHBoxLayout(this);
 	layout->setContentsMargins(16, 16, 16, 16);
@@ -170,9 +235,10 @@ BeautifyDialog::BeautifyDialog(const QImage &image, QWidget *parent) :
 	layout->addWidget(mPreview, 1);
 	layout->addWidget(side);
 
-	connect(mSwatches, QOverload<int>::of(&QButtonGroup::buttonClicked), this, [this]() { updatePreview(); });
+	connect(mSwatches, QOverload<int>::of(&QButtonGroup::buttonClicked), this, &BeautifyDialog::presetClicked);
+	connect(mBalanceCheck, &QCheckBox::toggled, this, [this]() { updatePreview(); });
 	connect(mRatioCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [this]() { updatePreview(); });
-	for (auto slider : { mPaddingSlider, mRadiusSlider, mShadowSlider }) {
+	for (auto slider : { mPaddingSlider, mRadiusSlider, mShadowSlider, mInsetSlider }) {
 		connect(slider, &QSlider::valueChanged, this, [this]() { updatePreview(); });
 	}
 
@@ -216,6 +282,10 @@ BeautifyOptions BeautifyDialog::options() const
 	o.cornerRadius = mRadiusSlider->value();
 	o.shadow = mShadowSlider->value();
 	o.ratio = mRatioCombo->currentIndex();
+	o.inset = mInsetSlider->value();
+	o.autoBalance = mBalanceCheck->isChecked();
+	auto kind = ImageBeautifier::presets().value(o.preset).kind;
+	o.background = kind == 6 ? mOwnPicture : mWallpaper;
 	return o;
 }
 
@@ -235,6 +305,23 @@ void BeautifyDialog::updatePreview()
 	mPreview->setPixmap(QPixmap::fromImage(scaled));
 }
 
+void BeautifyDialog::presetClicked(int id)
+{
+	auto kind = ImageBeautifier::presets().value(id).kind;
+	if (kind == 6) {
+		auto path = QFileDialog::getOpenFileName(this, tr("Choose a background picture"), QString(), tr("Pictures (*.png *.jpg *.jpeg *.bmp *.webp)"));
+		QImage picture(path);
+		if (picture.isNull()) {
+			// Nothing chosen, go back to the previous background
+			if (auto previous = mSwatches->button(mLastPreset)) { previous->setChecked(true); }
+			return;
+		}
+		mOwnPicture = picture;
+	}
+	mLastPreset = id;
+	updatePreview();
+}
+
 void BeautifyDialog::saveOptions() const
 {
 	auto o = options();
@@ -245,5 +332,7 @@ void BeautifyDialog::saveOptions() const
 	settings.setValue(QStringLiteral("Radius"), o.cornerRadius);
 	settings.setValue(QStringLiteral("Shadow"), o.shadow);
 	settings.setValue(QStringLiteral("Ratio"), o.ratio);
+	settings.setValue(QStringLiteral("Inset"), o.inset);
+	settings.setValue(QStringLiteral("Balance"), o.autoBalance);
 	settings.endGroup();
 }

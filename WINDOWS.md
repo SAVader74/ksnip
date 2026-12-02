@@ -5,7 +5,9 @@ A fork of [ksnip](https://github.com/ksnip/ksnip) with extra features for Window
 ## What is new
 - **Snap to box:** while selecting an area, the selection snaps to the window, panel, picture or button under the mouse. Click to take it, or drag as normal.
 - **Modern look** with light and dark mode (sun/moon button), and a small preview in the corner after each capture.
-- **Beautify:** pretty backgrounds, rounded corners and shadows.
+- **Beautify:** live preview with 24 gradients, wallpaper, blurred screenshot or your own picture, plain colours, frame (inset), shadows, rounded corners and shapes (16:9, 9:16, 1:1...).
+- **Bottom bar:** Copy, Pin, Save, Upload and a **Drag me** handle that drags the picture into any other program. The corner preview also has Pin and Upload and can be swiped away to the right.
+- **Highlighter** draws in strong, true colours like a real highlighter pen.
 - **Scrolling capture:** select a scrollable area (web page, document, chat) and ksnip scrolls it and joins the parts into one long image. Toolbar button *Scroll*, the *New* menu, or Ctrl+Shift+L. Esc stops it.
 - **OCR:** copy the text out of any image. Uses an offline AI reader (PaddleOCR) when its files are present, otherwise the Windows built-in OCR. Nothing is uploaded.
 - The window title shows the version, for example `ksnip 1.11.0-modern16`.

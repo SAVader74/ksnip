@@ -7,6 +7,7 @@
     <file>light/crop.svg</file>
     <file>light/beautify.svg</file>
     <file>light/scroll.svg</file>
+    <file>light/upload.svg</file>
     <file>light/ocrtext.svg</file>
     <file>light/tabclose.svg</file>
     <file>light/save.svg</file>
@@ -32,6 +33,7 @@
     <file>dark/crop.svg</file>
     <file>dark/beautify.svg</file>
     <file>dark/scroll.svg</file>
+    <file>dark/upload.svg</file>
     <file>dark/ocrtext.svg</file>
     <file>dark/tabclose.svg</file>
     <file>dark/save.svg</file>

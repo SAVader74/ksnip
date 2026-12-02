@@ -27,6 +27,7 @@ class QComboBox;
 class QLabel;
 class QSlider;
 class QButtonGroup;
+class QCheckBox;
 
 class BeautifyDialog : public QDialog
 {
@@ -45,11 +46,17 @@ private:
 	QSlider *mPaddingSlider;
 	QSlider *mRadiusSlider;
 	QSlider *mShadowSlider;
+	QSlider *mInsetSlider;
+	QCheckBox *mBalanceCheck;
+	QImage mWallpaper;
+	QImage mOwnPicture;
+	int mLastPreset;
 	QLabel *mPreview;
 
 	BeautifyOptions options() const;
 	void updatePreview();
 	void saveOptions() const;
+	void presetClicked(int id);
 	QWidget *createSlider(const QString &title, QSlider *slider, int maximum);
 };
 

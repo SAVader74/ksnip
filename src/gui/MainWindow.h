@@ -50,6 +50,7 @@
 #include "src/gui/windowResizer/IResizableWindow.h"
 #include "src/gui/windowResizer/WindowResizer.h"
 #include "src/widgets/MainToolBar.h"
+#include "src/widgets/BottomActionBar.h"
 #include "src/backend/uploader/UploadHandler.h"
 #include "src/backend/CapturePrinter.h"
 #include "src/backend/imageGrabber/IImageGrabber.h"
@@ -118,6 +119,7 @@ private:
 	QAction *mOpenImageAction;
 	QAction *mScaleAction;
 	QAction *mBeautifyAction;
+	BottomActionBar *mBottomActionBar;
 	QAction *mScrollCaptureAction;
 	bool mScrollCapturePending;
 	QAction *mTextAction;

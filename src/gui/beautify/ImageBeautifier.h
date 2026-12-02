@@ -30,7 +30,7 @@ struct BeautifyPreset
 	QColor from;
 	QColor to;
 	bool transparent;
-	int kind = 0;   // 0 gradient, 1 transparent, 2 blurred copy of the screenshot, 3 darker blurred copy
+	int kind = 0;   // 0 gradient, 1 transparent, 2 blurred copy of the screenshot, 3 darker blurred copy, 4 wallpaper, 5 blurred wallpaper, 6 own picture, 7 plain colour
 };
 
 struct BeautifyOptions
@@ -40,6 +40,9 @@ struct BeautifyOptions
 	int cornerRadius = 12;
 	int shadow = 30;
 	int ratio = 0;   // index into ImageBeautifier::ratioNames(), 0 = as needed
+	int inset = 0;   // frame around the screenshot, drawn inside the shadow
+	bool autoBalance = false;   // frame takes the colour of the screenshot edges
+	QImage background;   // used by the wallpaper and own picture backgrounds
 };
 
 /*

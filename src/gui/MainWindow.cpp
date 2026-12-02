@@ -22,6 +22,7 @@
 #include "src/gui/beautify/BeautifyDialog.h"
 #include "src/gui/thumbnailPopup/CaptureThumbnailPopup.h"
 #include "src/gui/theme/ModernTheme.h"
+#include "src/widgets/BottomActionBar.h"
 #include "src/gui/ocr/TextRecognitionDialog.h"
 #ifdef _WIN32
 #include "src/backend/ocr/WinTextRecognizer.h"
@@ -55,6 +56,7 @@ MainWindow::MainWindow(DependencyInjector *dependencyInjector) :
 	mOpenImageAction(new QAction(this)),
 	mScaleAction(new QAction(this)),
 	mBeautifyAction(new QAction(this)),
+	mBottomActionBar(nullptr),
 	mScrollCaptureAction(new QAction(this)),
 	mScrollCapturePending(false),
 	mTextAction(new QAction(this)),
@@ -414,6 +416,7 @@ void MainWindow::setEnablements(bool enabled)
 	mScaleAction->setEnabled(enabled);
 	mRotateAction->setEnabled(enabled);
 	mBeautifyAction->setEnabled(enabled);
+	if (mBottomActionBar != nullptr) { mBottomActionBar->setEnabled(enabled); }
 	mAddWatermarkAction->setEnabled(enabled);
 	mToolBar->setCopyActionEnabled(enabled);
 	mToolBar->setCropEnabled(enabled);
@@ -722,6 +725,22 @@ void MainWindow::initGui()
 	}
 
 	setCentralWidget(mImageAnnotator->widget());
+
+	// Quick actions and the "Drag me" handle below the editor
+	mBottomActionBar = new BottomActionBar(
+		iconLoader->loadForTheme(QLatin1String("copy")),
+		iconLoader->loadForTheme(QLatin1String("pin")),
+		iconLoader->loadForTheme(QLatin1String("save")),
+		iconLoader->loadForTheme(QLatin1String("upload")),
+		this);
+	mBottomActionBar->setImageProvider([this]() { return mCaptureHandler->image(); });
+	connect(mBottomActionBar, &BottomActionBar::copyRequested, this, &MainWindow::copyCaptureToClipboard);
+	connect(mBottomActionBar, &BottomActionBar::pinRequested, mPinAction, &QAction::trigger);
+	connect(mBottomActionBar, &BottomActionBar::saveRequested, this, &MainWindow::saveClicked);
+	connect(mBottomActionBar, &BottomActionBar::uploadRequested, mUploadAction, &QAction::trigger);
+	statusBar()->setSizeGripEnabled(false);
+	statusBar()->addWidget(mBottomActionBar, 1);
+	mBottomActionBar->setEnabled(false);
 }
 
 void MainWindow::copyCaptureToClipboard()
@@ -1026,6 +1045,8 @@ void MainWindow::showThumbnailPopup()
 	connect(popup, &CaptureThumbnailPopup::editRequested, this, &MainWindow::showDefault);
 	connect(popup, &CaptureThumbnailPopup::beautifyRequested, this, &MainWindow::showBeautifyDialog);
 	connect(popup, &CaptureThumbnailPopup::textRequested, this, &MainWindow::showTextRecognition);
+	connect(popup, &CaptureThumbnailPopup::pinRequested, this, &MainWindow::showPinWindow);
+	connect(popup, &CaptureThumbnailPopup::uploadRequested, mUploadAction, &QAction::trigger);
 	popup->showInCorner();
 }
 
