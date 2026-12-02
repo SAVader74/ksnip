@@ -26,6 +26,7 @@
 #include "WinTextRecognizer.h"
 
 #include <limits>
+#include <QRegularExpression>
 #include <thread>
 #include <vector>
 
@@ -159,16 +160,40 @@ static int editDistance(const QString &a, const QString &b)
 	return prev[b.size()];
 }
 
+// Higher is better: rewards tokens that look like real words or numbers and punishes the junk the engine
+// produces when it is struggling (stray symbols, letters of random case inside a word)
+static int textQuality(const QString &text)
+{
+	static const QRegularExpression onlyLetters(QStringLiteral("^[A-Za-z]+$"));
+	static const QRegularExpression oddCase(QStringLiteral("[a-z][A-Z]"));
+	int score = 0;
+	for (auto const &token : text.split(QRegularExpression(QStringLiteral("\s+")), Qt::SkipEmptyParts)) {
+		int alnum = 0;
+		for (auto ch : token) {
+			if (ch.isLetterOrNumber()) { ++alnum; }
+		}
+		auto isGood = alnum * 10 >= token.size() * 6;
+		// Letters of random case inside one word ("hclcIE") are a typical sign of misreading
+		if (isGood && token.size() >= 4 && onlyLetters.match(token).hasMatch() && oddCase.match(token).hasMatch()) {
+			isGood = false;
+		}
+		score += isGood ? alnum : -static_cast<int>(token.size());
+	}
+	return score;
+}
+
 QString WinTextRecognizer::recognizeBest(const QImage &image, QString &language, QString &error)
 {
 	// Different enlargements and a clean grayscale version help in different situations
 	QList<OcrPreparation> variants;
-	for (auto scale : { 0.0, 3.0, 4.0 }) {
+	for (auto scale : { 1.0, 2.0, 3.0, 4.0 }) {
 		OcrPreparation plain;
 		plain.scale = scale;
 		variants << plain;
+	}
+	for (auto scale : { 2.0, 3.0 }) {
 		OcrPreparation clean;
-		clean.scale = scale == 0.0 ? 2.0 : scale;
+		clean.scale = scale;
 		clean.grayscale = true;
 		clean.autoInvert = true;
 		variants << clean;
@@ -193,22 +218,11 @@ QString WinTextRecognizer::recognizeBest(const QImage &image, QString &language,
 		return {};
 	}
 
-	QVector<QString> normalized;
-	for (auto &text : texts) {
-		normalized << text.simplified();
-	}
-
 	int best = 0;
-	qint64 bestScore = std::numeric_limits<qint64>::max();
-	for (int i = 0; i < normalized.size(); ++i) {
-		if (normalized[i].isEmpty()) {
-			continue;
-		}
-		qint64 score = 0;
-		for (int j = 0; j < normalized.size(); ++j) {
-			score += editDistance(normalized[i], normalized[j]);
-		}
-		if (score < bestScore) {
+	int bestScore = std::numeric_limits<int>::min();
+	for (int i = 0; i < texts.size(); ++i) {
+		auto score = textQuality(texts[i]);
+		if (score > bestScore) {
 			bestScore = score;
 			best = i;
 		}
