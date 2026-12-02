@@ -48,9 +48,10 @@ public:
 protected:
 	void updateShape() override;
 
-private:
+protected:
 	TextHandlerItem *mTextHandlerItem;
 
+private:
 	void connectSlots();
 
 private slots:

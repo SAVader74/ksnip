@@ -18,6 +18,7 @@
  */
 
 #include "AbstractAnnotationObfuscate.h"
+#include "src/annotations/core/AnnotationArea.h"
 
 #include <QDebug>
 
@@ -72,8 +73,16 @@ void AbstractAnnotationObfuscate::updateOverlayImage()
 		QImage image(sceneSize, QImage::Format_ARGB32_Premultiplied);
 		image.fill(Qt::transparent);
 
+		auto area = dynamic_cast<AnnotationArea *>(parentScene);
+		if (area != nullptr) {
+			area->setSuppressForeground(true);
+		}
 		QPainter imagePainter(&image);
 		parentScene->render(&imagePainter);
+		imagePainter.end();
+		if (area != nullptr) {
+			area->setSuppressForeground(false);
+		}
 
 		auto sceneOffset = parentScene->sceneRect().topLeft().toPoint();
 		auto itemRect = mRect->normalized().toRect();

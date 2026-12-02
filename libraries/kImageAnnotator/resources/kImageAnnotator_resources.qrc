@@ -8,6 +8,9 @@
         <file alias="number.svg" >icons/dark/number.svg</file>
         <file alias="numberPointer.svg" >icons/dark/numberPointer.svg</file>
         <file alias="numberArrow.svg" >icons/dark/numberArrow.svg</file>
+        <file alias="spotlight.svg" >icons/dark/spotlight.svg</file>
+        <file alias="secureBlur.svg" >icons/dark/secureBlur.svg</file>
+        <file alias="outlineText.svg" >icons/dark/outlineText.svg</file>
         <file alias="arrowNumber.svg" >icons/dark/arrowNumber.svg</file>
         <file alias="markerPen.svg" >icons/dark/markerPen.svg</file>
         <file alias="markerRect.svg" >icons/dark/markerRect.svg</file>
@@ -62,6 +65,9 @@
         <file alias="number.svg" >icons/light/number.svg</file>
         <file alias="numberPointer.svg" >icons/light/numberPointer.svg</file>
         <file alias="numberArrow.svg" >icons/light/numberArrow.svg</file>
+        <file alias="spotlight.svg" >icons/light/spotlight.svg</file>
+        <file alias="secureBlur.svg" >icons/light/secureBlur.svg</file>
+        <file alias="outlineText.svg" >icons/light/outlineText.svg</file>
         <file alias="arrowNumber.svg" >icons/light/arrowNumber.svg</file>
         <file alias="markerPen.svg" >icons/light/markerPen.svg</file>
         <file alias="markerRect.svg" >icons/light/markerRect.svg</file>

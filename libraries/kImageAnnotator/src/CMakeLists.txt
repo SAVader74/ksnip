@@ -90,6 +90,9 @@ set(KIMAGEANNOTATOR_SRCS
 	${CMAKE_CURRENT_SOURCE_DIR}/annotations/items/AnnotationNumberPointer.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/annotations/items/AnnotationNumberArrow.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/annotations/items/AnnotationArrowNumber.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/annotations/items/AnnotationSpotlight.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/annotations/items/AnnotationSecureBlur.cpp
+	${CMAKE_CURRENT_SOURCE_DIR}/annotations/items/AnnotationOutlineText.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/annotations/items/AnnotationPen.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/annotations/items/AnnotationPixelate.cpp
 	${CMAKE_CURRENT_SOURCE_DIR}/annotations/items/AnnotationText.cpp

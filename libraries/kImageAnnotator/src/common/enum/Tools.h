@@ -47,7 +47,10 @@ enum class Tools
 	Sticker,
 	Pixelate,
 	Duplicate,
-	ArrowNumber
+	ArrowNumber,
+	SecureBlur,
+	Spotlight,
+	OutlineText
 };
 
 inline uint qHash(const Tools &tool, uint seed)

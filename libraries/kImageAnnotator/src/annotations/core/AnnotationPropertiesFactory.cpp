@@ -69,11 +69,13 @@ PropertiesPtr AnnotationPropertiesFactory::createPropertiesObject(Tools toolType
 		case Tools::NumberArrow:
 		case Tools::ArrowNumber:
 		case Tools::Text:
+		case Tools::OutlineText:
 		case Tools::TextPointer:
 		case Tools::TextArrow:
 			return PropertiesPtr(new AnnotationTextProperties());
 		case Tools::Blur:
 		case Tools::Pixelate:
+		case Tools::SecureBlur:
 			return PropertiesPtr(new AnnotationObfuscateProperties());
 		case Tools ::Sticker:
 			return PropertiesPtr(new AnnotationStickerProperties());

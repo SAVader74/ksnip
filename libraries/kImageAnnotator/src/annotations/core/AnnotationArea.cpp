@@ -18,6 +18,7 @@
  */
 
 #include "AnnotationArea.h"
+#include "src/annotations/items/AnnotationSpotlight.h"
 
 namespace kImageAnnotator {
 
@@ -97,6 +98,36 @@ void AnnotationArea::replaceBackgroundImage(const QPixmap &image)
 	mBackgroundImage = QSharedPointer<QGraphicsPixmapItem>(addPixmap(image));
 	mAutoCanvasColor = findEdgeColor(image);
 	setSceneRect(QRect());
+}
+
+void AnnotationArea::drawForeground(QPainter *painter, const QRectF &rect)
+{
+	Q_UNUSED(rect);
+	if (mBackgroundImage == nullptr || mSuppressForeground) {
+		return;
+	}
+
+	// Spotlight: darken the whole canvas except the spotlight boxes
+	QPainterPath holes;
+	qreal darkness = 0;
+	for (auto item : items()) {
+		auto spotlight = dynamic_cast<AnnotationSpotlight *>(item);
+		if (spotlight != nullptr && spotlight->isVisible()) {
+			holes.addRect(spotlight->spotlightRect());
+			darkness = qMax(darkness, spotlight->darkness());
+		}
+	}
+	if (holes.isEmpty()) {
+		return;
+	}
+
+	QPainterPath dark;
+	dark.addRect(canvasRect());
+	painter->save();
+	painter->setPen(Qt::NoPen);
+	painter->setRenderHint(QPainter::Antialiasing, false);
+	painter->fillPath(dark.subtracted(holes), QColor(0, 0, 0, qRound(255 * darkness)));
+	painter->restore();
 }
 
 QImage AnnotationArea::image()

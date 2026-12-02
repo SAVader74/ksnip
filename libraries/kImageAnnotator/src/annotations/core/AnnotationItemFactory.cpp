@@ -148,6 +148,15 @@ AbstractAnnotationItem *AnnotationItemFactory::createItem(const QPointF &initPos
 			newItem = new AnnotationArrowNumber(initPosition, properties.staticCast<AnnotationTextProperties>());
 			mNumberManager->addItem(dynamic_cast<AnnotationNumberArrow *>(newItem));
 			break;
+		case Tools::OutlineText:
+			newItem = new AnnotationOutlineText(initPosition, properties.staticCast<AnnotationTextProperties>());
+			break;
+		case Tools::Spotlight:
+			newItem = new AnnotationSpotlight(initPosition, properties);
+			break;
+		case Tools::SecureBlur:
+			newItem = new AnnotationSecureBlur(initPosition, properties.staticCast<AnnotationObfuscateProperties>());
+			break;
 		case Tools::Text:
 			newItem = new AnnotationText(initPosition, properties.staticCast<AnnotationTextProperties>());
 			break;
@@ -224,6 +233,15 @@ AbstractAnnotationItem *AnnotationItemFactory::cloneItem(const AbstractAnnotatio
 		case Tools::ArrowNumber:
 			newItem = new AnnotationArrowNumber(*(dynamic_cast<const AnnotationArrowNumber *>(item)));
 			mNumberManager->addItem(dynamic_cast<AnnotationNumberArrow *>(newItem));
+			break;
+		case Tools::OutlineText:
+			newItem = new AnnotationOutlineText(*(dynamic_cast<const AnnotationOutlineText *>(item)));
+			break;
+		case Tools::Spotlight:
+			newItem = new AnnotationSpotlight(*(dynamic_cast<const AnnotationSpotlight *>(item)));
+			break;
+		case Tools::SecureBlur:
+			newItem = new AnnotationSecureBlur(*(dynamic_cast<const AnnotationSecureBlur *>(item)));
 			break;
 		case Tools::Text:
 			newItem = new AnnotationText(*(dynamic_cast<const AnnotationText *>(item)));

@@ -23,7 +23,9 @@ namespace kImageAnnotator {
 
 TextHandlerItem::TextHandlerItem(AbstractAnnotationItem *parentItem) :
 	QGraphicsTextItem(parentItem),
-	mIsFixedTextRectSize(false)
+	mIsFixedTextRectSize(false),
+	mOutline(false),
+	mApplyingOutline(false)
 {
 	connectSlots();
 	enableEditing();
@@ -32,7 +34,9 @@ TextHandlerItem::TextHandlerItem(AbstractAnnotationItem *parentItem) :
 
 TextHandlerItem::TextHandlerItem(const TextHandlerItem &other, AbstractAnnotationItem *parentItem) :
 	QGraphicsTextItem(other.toPlainText(), parentItem),
-	mIsFixedTextRectSize(other.mIsFixedTextRectSize)
+	mIsFixedTextRectSize(other.mIsFixedTextRectSize),
+	mOutline(false),
+	mApplyingOutline(false)
 {
 	connectSlots();
 
@@ -89,8 +93,38 @@ void TextHandlerItem::setTextProperties(const TextPropertiesPtr &properties)
 {
 	setFont(properties->font());
 	setDefaultTextColor(properties->textColor());
+	applyOutline();
 
 	emit textRectChanged();
+}
+
+void TextHandlerItem::setOutline(bool enabled)
+{
+	if (enabled == mOutline) {
+		return;
+	}
+	mOutline = enabled;
+	if (mOutline) {
+		connect(document(), &QTextDocument::contentsChanged, this, &TextHandlerItem::applyOutline);
+	}
+	applyOutline();
+}
+
+void TextHandlerItem::applyOutline()
+{
+	if (!mOutline || mApplyingOutline) {
+		return;
+	}
+	mApplyingOutline = true;
+	auto textColor = defaultTextColor();
+	QPen pen(textColor.lightness() > 128 ? QColor(0, 0, 0) : QColor(255, 255, 255), 1.6);
+	pen.setJoinStyle(Qt::RoundJoin);
+	QTextCharFormat format;
+	format.setTextOutline(pen);
+	QTextCursor cursor(document());
+	cursor.select(QTextCursor::Document);
+	cursor.mergeCharFormat(format);
+	mApplyingOutline = false;
 }
 
 QSize TextHandlerItem::minimumSize() const

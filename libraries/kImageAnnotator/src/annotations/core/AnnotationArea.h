@@ -86,6 +86,7 @@ public:
 	void setCanvasRect(const QRectF &rect);
 	QRectF canvasRect() const;
 	bool isCustomCanvasRect() const;
+	void setSuppressForeground(bool suppress) { mSuppressForeground = suppress; }
 	void setCanvasColor(const QColor &color);
 	QColor canvasColor() const; // colour actually used, an invalid saved colour means "match the picture"
 	QColor rawCanvasColor() const;
@@ -103,6 +104,7 @@ signals:
     void imageChanged() const;
 
 protected:
+	void drawForeground(QPainter *painter, const QRectF &rect) override;
 	void mousePressEvent(QGraphicsSceneMouseEvent* event) override;
 	void mouseMoveEvent(QGraphicsSceneMouseEvent* event) override;
 	void mouseReleaseEvent(QGraphicsSceneMouseEvent* event) override;
@@ -127,6 +129,7 @@ private:
 	IDevicePixelRatioScaler *mDevicePixelRatioScaler;
 	QRectF mCanvasRect;
 	QColor mCanvasColor;
+	bool mSuppressForeground = false;
 	QColor mAutoCanvasColor;
 	QColor findEdgeColor(const QPixmap &pixmap) const;
 

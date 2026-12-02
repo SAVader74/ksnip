@@ -51,6 +51,9 @@ Config::Config(const QSharedPointer<ISettings> &settings) :
 		Tools::TextArrow,
 		Tools::Blur,
 		Tools::Pixelate,
+		Tools::SecureBlur,
+		Tools::Spotlight,
+		Tools::OutlineText,
 		Tools::Image,
 		Tools::Sticker,
 		Tools::Duplicate
@@ -573,6 +576,7 @@ QColor Config::defaultToolColor(Tools toolType)
 			return { Qt::black };
 		case Tools::Blur:
 		case Tools::Pixelate:
+		case Tools::SecureBlur:
 			return { Qt::white };
 		case Tools::Duplicate:
 			return { Qt::green };
@@ -587,6 +591,7 @@ QColor Config::defaultToolTextColor(Tools toolType)
 		case Tools::Text:
 		case Tools::TextPointer:
 		case Tools::TextArrow:
+		case Tools::OutlineText:
 		case Tools::Number:
 		case Tools::NumberPointer:
 		case Tools::NumberArrow:
@@ -608,6 +613,7 @@ int Config::defaultToolWidth(Tools toolType)
 		case Tools::Number:
 			return 5;
 		case Tools::Text:
+		case Tools::OutlineText:
 		case Tools::TextArrow:
 			return 2;
 		case Tools::NumberPointer:
@@ -630,6 +636,7 @@ FillModes Config::defaultToolFillMode(Tools toolType)
 		case Tools::ArrowNumber:
 		case Tools::Blur:
 		case Tools::Pixelate:
+		case Tools::SecureBlur:
 		case Tools::TextPointer:
 		case Tools::Image:
 		case Tools::Sticker:
@@ -639,6 +646,7 @@ FillModes Config::defaultToolFillMode(Tools toolType)
 		case Tools::Duplicate:
 			return FillModes::NoBorderAndFill;
 		case Tools::NumberArrow:
+		case Tools::OutlineText:
 		case Tools::TextArrow:
 			return FillModes::NoBorderAndNoFill;
 		default:
@@ -658,6 +666,7 @@ QFont Config::defaultToolFont(Tools tool)
 		case Tools::ArrowNumber:
 			return numberFont;
 		case Tools::Text:
+		case Tools::OutlineText:
 		case Tools::TextPointer:
 		case Tools::TextArrow:
 		default:
@@ -690,11 +699,13 @@ bool Config::defaultShadowEnabled(Tools tool)
 		case Tools::Ellipse:
 		case Tools::Sticker:
 		case Tools::Text:
+		case Tools::OutlineText:
 			return true;
 		case Tools::TextPointer:
 		case Tools::TextArrow:
 		case Tools::Blur:
 		case Tools::Pixelate:
+		case Tools::SecureBlur:
 		case Tools::MarkerPen:
 		case Tools::MarkerRect:
 		case Tools::MarkerEllipse:

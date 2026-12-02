@@ -123,6 +123,7 @@ void ItemSettingsWidgetConfigurator::updateProperties() const
 {
 	switch (mCurrentTool) {
 		case Tools::Text:
+		case Tools::OutlineText:
 		case Tools::Number:
 		case Tools::NumberArrow:
 		case Tools::ArrowNumber:
@@ -283,6 +284,7 @@ void ItemSettingsWidgetConfigurator::updateVisibility() const
 			setOpacityWidgetVisible(true);
 			break;
 		case Tools::Text:
+		case Tools::OutlineText:
 			setColorWidgetVisible(true);
 			setTextColorWidgetVisible(true);
 			setWidthWidgetVisible(true);
@@ -323,6 +325,7 @@ void ItemSettingsWidgetConfigurator::updateVisibility() const
 			break;
 		case Tools::Blur:
 		case Tools::Pixelate:
+		case Tools::SecureBlur:
 			setColorWidgetVisible(false);
 			setTextColorWidgetVisible(false);
 			setWidthWidgetVisible(false);
@@ -334,6 +337,19 @@ void ItemSettingsWidgetConfigurator::updateVisibility() const
 			setFontWidgetVisible(false);
 			setScalingWidgetVisible(false);
 			setOpacityWidgetVisible(false);
+			break;
+		case Tools::Spotlight:
+			setColorWidgetVisible(false);
+			setTextColorWidgetVisible(false);
+			setWidthWidgetVisible(false);
+			setFillWidgetVisible(false);
+			setFirstNumberWidgetVisible(false);
+			setObfuscateFactorWidgetVisible(false);
+			setStickerWidgetVisible(false);
+			setShadowWidgetVisible(false);
+			setFontWidgetVisible(false);
+			setScalingWidgetVisible(false);
+			setOpacityWidgetVisible(true);
 			break;
 		case Tools::Sticker:
 			setColorWidgetVisible(false);

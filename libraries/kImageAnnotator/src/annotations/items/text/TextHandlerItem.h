@@ -45,6 +45,7 @@ public:
 	void setTextRect(const QRect &rect);
 	QRectF boundingRect() const override;
 	void setTextProperties(const TextPropertiesPtr &properties);
+	void setOutline(bool enabled);
 	QSize minimumSize() const;
 
 signals:
@@ -57,6 +58,10 @@ protected:
 
 private:
 	bool mIsFixedTextRectSize;
+	bool mOutline;
+	bool mApplyingOutline;
+
+	void applyOutline();
 
 	void clearSelection();
 	bool isTextOutsideVisibleRect() const;

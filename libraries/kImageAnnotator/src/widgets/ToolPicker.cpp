@@ -84,6 +84,8 @@ void ToolPicker::initGui()
 	menu->addAction(action);
 	action = createAction(tr("Text Arrow"), IconLoader::load(QLatin1String("textArrow.svg")), Qt::Key_H, Tools::TextArrow);
 	menu->addAction(action);
+	action = createAction(tr("Outline Text"), IconLoader::load(QLatin1String("outlineText.svg")), Qt::Key_Q, Tools::OutlineText);
+	menu->addAction(action);
 	createButton(menu);
 
 	menu = new QMenu(this);
@@ -102,12 +104,16 @@ void ToolPicker::initGui()
 	menu->addAction(action);
 	action = createAction(tr("Pixelate"), IconLoader::load(QLatin1String("pixelate.svg")), Qt::Key_X, Tools::Pixelate);
 	menu->addAction(action);
+	action = createAction(tr("Secure Blur"), IconLoader::load(QLatin1String("secureBlur.svg")), Qt::Key_Z, Tools::SecureBlur);
+	menu->addAction(action);
 	createButton(menu);
 
 	menu = new QMenu(this);
 	action = createAction(tr("Rectangle"), IconLoader::load(QLatin1String("rect.svg")), Qt::Key_R, Tools::Rect);
 	menu->addAction(action);
 	action = createAction(tr("Ellipse"), IconLoader::load(QLatin1String("ellipse.svg")), Qt::Key_E, Tools::Ellipse);
+	menu->addAction(action);
+	action = createAction(tr("Spotlight"), IconLoader::load(QLatin1String("spotlight.svg")), Qt::Key_G, Tools::Spotlight);
 	menu->addAction(action);
 	createButton(menu);
 
