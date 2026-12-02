@@ -35,6 +35,8 @@ public:
 	MOCK_METHOD(bool, promptSaveBeforeExit, (), (const, override));
 	MOCK_METHOD(void, setPromptSaveBeforeExit, (bool enabled), (override));
 
+	MOCK_METHOD(bool, thumbnailPopupEnabled, (), (const, override));
+	MOCK_METHOD(void, setThumbnailPopupEnabled, (bool enabled), (override));
 	MOCK_METHOD(bool, autoCopyToClipboardNewCaptures, (), (const, override));
 	MOCK_METHOD(void, setAutoCopyToClipboardNewCaptures, (bool enabled), (override));
 

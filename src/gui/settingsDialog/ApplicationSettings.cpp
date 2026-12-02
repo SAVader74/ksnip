@@ -18,11 +18,13 @@
  */
 
 #include "ApplicationSettings.h"
+#include "src/gui/theme/ModernTheme.h"
 
 ApplicationSettings::ApplicationSettings(const QSharedPointer<IConfig> &config, const QSharedPointer<IFileDialogService> &fileDialogService) :
 	mConfig(config),
     mFileDialogService(fileDialogService),
 	mAutoCopyToClipboardNewCapturesCheckbox(new QCheckBox(this)),
+	mThumbnailPopupCheckbox(new QCheckBox(this)),
 	mRememberPositionCheckbox(new QCheckBox(this)),
 	mCaptureOnStartupCheckbox(new QCheckBox(this)),
 	mUseTabsCheckbox(new QCheckBox(this)),
@@ -49,6 +51,8 @@ ApplicationSettings::ApplicationSettings(const QSharedPointer<IConfig> &config, 
 
 void ApplicationSettings::initGui()
 {
+	mThumbnailPopupCheckbox->setText(tr("Show a small preview in the corner after each capture"));
+	mThumbnailPopupCheckbox->setToolTip(tr("Instead of opening the editor, show a small preview with Copy, Save, Edit and Beautify buttons. The preview closes by itself after a few seconds."));
 	mAutoCopyToClipboardNewCapturesCheckbox->setText(tr("Automatically copy new captures to clipboard"));
 	mRememberPositionCheckbox->setText(tr("Remember Main Window position on move and load on startup"));
 	mCaptureOnStartupCheckbox->setText(tr("Capture screenshot at startup with default mode"));
@@ -99,9 +103,10 @@ void ApplicationSettings::initGui()
     mBrowseButton->setText(tr("Browse"));
     connect(mBrowseButton, &QPushButton::clicked, this, &ApplicationSettings::chooseTempDirectory);
 
+	mApplicationStyleCombobox->addItems(ModernTheme::styleNames());
 	mApplicationStyleCombobox->addItems(QStyleFactory::keys());
 	mApplicationStyleCombobox->setToolTip(mApplicationStyleLabel->toolTip());
-	mApplicationStyleCombobox->setFixedWidth(100);
+	mApplicationStyleCombobox->setFixedWidth(140);
 
 	mLayout->setAlignment(Qt::AlignTop);
 	mLayout->setColumnMinimumWidth(0, 10);
@@ -124,6 +129,8 @@ void ApplicationSettings::initGui()
     mLayout->addWidget(mTempDirectoryLabel, 14, 0, 1, 2);
     mLayout->addWidget(mTempDirectoryLineEdit, 14, 2, 1, 2);
     mLayout->addWidget(mBrowseButton, 14, 4);
+	mLayout->setRowMinimumHeight(15, 15);
+	mLayout->addWidget(mThumbnailPopupCheckbox, 16, 0, 1, 4);
 
 	setTitle(tr("Application Settings"));
 	setLayout(mLayout);
@@ -131,6 +138,7 @@ void ApplicationSettings::initGui()
 
 void ApplicationSettings::loadConfig()
 {
+	mThumbnailPopupCheckbox->setChecked(mConfig->thumbnailPopupEnabled());
 	mAutoCopyToClipboardNewCapturesCheckbox->setChecked(mConfig->autoCopyToClipboardNewCaptures());
 	mRememberPositionCheckbox->setChecked(mConfig->rememberPosition());
 	mCaptureOnStartupCheckbox->setChecked(mConfig->captureOnStartup());
@@ -149,6 +157,7 @@ void ApplicationSettings::loadConfig()
 
 void ApplicationSettings::saveSettings()
 {
+	mConfig->setThumbnailPopupEnabled(mThumbnailPopupCheckbox->isChecked());
 	mConfig->setAutoCopyToClipboardNewCaptures(mAutoCopyToClipboardNewCapturesCheckbox->isChecked());
 	mConfig->setRememberPosition(mRememberPositionCheckbox->isChecked());
 	mConfig->setCaptureOnStartup(mCaptureOnStartupCheckbox->isChecked());

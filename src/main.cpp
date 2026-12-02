@@ -22,6 +22,7 @@
 #pragma comment(linker, "/SUBSYSTEM:windows /ENTRY:mainCRTStartup")
 #endif
 
+#include "src/gui/theme/ModernTheme.h"
 #include "BuildConfig.h"
 #include "src/bootstrapper/BootstrapperFactory.h"
 #include "src/logging/LogOutputHandler.h"
@@ -44,7 +45,7 @@ int main(int argc, char** argv)
     auto dependencyInjector = new DependencyInjector;
 	DependencyInjectorBootstrapper::BootstrapCore(dependencyInjector);
 
-	app.setStyle(dependencyInjector->get<IConfig>()->applicationStyle());
+	ModernTheme::apply(app, dependencyInjector->get<IConfig>()->applicationStyle());
 
 	BootstrapperFactory bootstrapperFactory;
 	return bootstrapperFactory.create(dependencyInjector)->start(app);

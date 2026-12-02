@@ -19,6 +19,8 @@
  */
 
 #include "MainWindow.h"
+#include "src/gui/beautify/BeautifyDialog.h"
+#include "src/gui/thumbnailPopup/CaptureThumbnailPopup.h"
 
 MainWindow::MainWindow(DependencyInjector *dependencyInjector) :
 	QMainWindow(),
@@ -45,6 +47,8 @@ MainWindow::MainWindow(DependencyInjector *dependencyInjector) :
 	mAboutAction(new QAction(this)),
 	mOpenImageAction(new QAction(this)),
 	mScaleAction(new QAction(this)),
+	mBeautifyAction(new QAction(this)),
+	mIsFreshCapture(false),
 	mRotateAction(new QAction(this)),
 	mAddWatermarkAction(new QAction(this)),
 	mPasteAction(new QAction(this)),
@@ -89,7 +93,7 @@ MainWindow::MainWindow(DependencyInjector *dependencyInjector) :
 
 	connect(mConfig.data(), &IConfig::annotatorConfigChanged, this, &MainWindow::setupImageAnnotator);
 
-	connect(mImageGrabber.data(), &IImageGrabber::finished, this, &MainWindow::processCapture);
+	connect(mImageGrabber.data(), &IImageGrabber::finished, this, &MainWindow::processNewCapture);
 	connect(mImageGrabber.data(), &IImageGrabber::canceled, this, &MainWindow::captureCanceled);
 	connect(mImageGrabber.data(), &IImageGrabber::canceled, mActionProcessor, &ActionProcessor::captureCanceled);
 
@@ -183,11 +187,23 @@ void MainWindow::processCapture(const CaptureDto &capture)
 	capturePostProcessing();
 }
 
+void MainWindow::processNewCapture(const CaptureDto &capture)
+{
+	mIsFreshCapture = true;
+	processCapture(capture);
+	mIsFreshCapture = false;
+}
+
 void MainWindow::processImage(const CaptureDto &capture)
 {
 	mCaptureHandler->load(capture);
 	if (!mActionProcessor->isActionInProgress()) { 	// The action processor handles the showing of the main window
-		showDefault();
+		if (mIsFreshCapture && mConfig->thumbnailPopupEnabled()) {
+			mVisibilityHandler->restoreState();
+			showThumbnailPopup();
+		} else {
+			showDefault();
+		}
 	}
 	captureChanged();
 	setEnablements(true);
@@ -327,6 +343,7 @@ void MainWindow::setEnablements(bool enabled)
 	mCopyAsDataUriAction->setEnabled(enabled);
 	mScaleAction->setEnabled(enabled);
 	mRotateAction->setEnabled(enabled);
+	mBeautifyAction->setEnabled(enabled);
 	mAddWatermarkAction->setEnabled(enabled);
 	mToolBar->setCopyActionEnabled(enabled);
 	mToolBar->setCropEnabled(enabled);
@@ -445,6 +462,11 @@ void MainWindow::initGui()
 	mScaleAction->setToolTip(tr("Scale Image"));
 	mScaleAction->setShortcut(Qt::SHIFT | Qt::Key_S);
 	connect(mScaleAction, &QAction::triggered, this, &MainWindow::showScaleDialog);
+
+	mBeautifyAction->setText(tr("Beautify..."));
+	mBeautifyAction->setToolTip(tr("Add a background, rounded corners and a shadow"));
+	mBeautifyAction->setShortcut(Qt::SHIFT | Qt::Key_B);
+	connect(mBeautifyAction, &QAction::triggered, this, &MainWindow::showBeautifyDialog);
 
 	mRotateAction->setText(tr("Rotate"));
 	mRotateAction->setToolTip(tr("Rotate Image"));
@@ -566,6 +588,7 @@ void MainWindow::initGui()
 	menu->addAction(mToolBar->cropAction());
 	menu->addAction(mScaleAction);
 	menu->addAction(mRotateAction);
+	menu->addAction(mBeautifyAction);
 	menu->addAction(mCutAction);
 	menu->addAction(mAddWatermarkAction);
 	menu->addSeparator();
@@ -790,6 +813,37 @@ void MainWindow::captureEmpty()
 	if (isWindowMaximized()) {
 		mResizeOnNormalize = true;
 	}
+}
+
+void MainWindow::showBeautifyDialog()
+{
+	auto image = mCaptureHandler->image();
+	if (image.isNull()) {
+		return;
+	}
+
+	mVisibilityHandler->enforceVisible();
+	BeautifyDialog dialog(image, this);
+	if (dialog.exec() == QDialog::Accepted) {
+		mCaptureHandler->load(CaptureDto(QPixmap::fromImage(dialog.result())));
+		captureChanged();
+		mWindowResizer->resize();
+	}
+}
+
+void MainWindow::showThumbnailPopup()
+{
+	if (mThumbnailPopup) {
+		mThumbnailPopup->close();
+	}
+
+	auto popup = new CaptureThumbnailPopup(mCaptureHandler->image());
+	mThumbnailPopup = popup;
+	connect(popup, &CaptureThumbnailPopup::copyRequested, this, &MainWindow::copyCaptureToClipboard);
+	connect(popup, &CaptureThumbnailPopup::saveRequested, this, &MainWindow::saveClicked);
+	connect(popup, &CaptureThumbnailPopup::editRequested, this, &MainWindow::showDefault);
+	connect(popup, &CaptureThumbnailPopup::beautifyRequested, this, &MainWindow::showBeautifyDialog);
+	popup->showInCorner();
 }
 
 void MainWindow::showPinWindow()

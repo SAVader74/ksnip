@@ -45,6 +45,7 @@ public:
 
 private:
 	QCheckBox *mAutoCopyToClipboardNewCapturesCheckbox;
+	QCheckBox *mThumbnailPopupCheckbox;
 	QCheckBox *mRememberPositionCheckbox;
 	QCheckBox *mCaptureOnStartupCheckbox;
 	QCheckBox *mUseTabsCheckbox;

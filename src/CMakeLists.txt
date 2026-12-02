@@ -97,6 +97,10 @@ set(KSNIP_SRCS
 	${CMAKE_SOURCE_DIR}/src/gui/snippingArea/AdornerSizeInfo.cpp
 	${CMAKE_SOURCE_DIR}/src/gui/snippingArea/SnippingAreaResizer.cpp
 	${CMAKE_SOURCE_DIR}/src/gui/snippingArea/SnippingAreaSelector.cpp
+	${CMAKE_SOURCE_DIR}/src/gui/theme/ModernTheme.cpp
+	${CMAKE_SOURCE_DIR}/src/gui/thumbnailPopup/CaptureThumbnailPopup.cpp
+	${CMAKE_SOURCE_DIR}/src/gui/beautify/ImageBeautifier.cpp
+	${CMAKE_SOURCE_DIR}/src/gui/beautify/BeautifyDialog.cpp
 	${CMAKE_SOURCE_DIR}/src/gui/snippingArea/SnippingAreaSelectorInfoText.cpp
 	${CMAKE_SOURCE_DIR}/src/gui/snippingArea/SnippingAreaResizerInfoText.cpp
 	${CMAKE_SOURCE_DIR}/src/gui/snippingArea/AbstractSnippingAreaInfoText.cpp

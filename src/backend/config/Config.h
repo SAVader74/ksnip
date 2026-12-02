@@ -50,6 +50,9 @@ public:
 	bool promptSaveBeforeExit() const override;
 	void setPromptSaveBeforeExit(bool enabled) override;
 
+	bool thumbnailPopupEnabled() const override;
+	void setThumbnailPopupEnabled(bool enabled) override;
+
 	bool autoCopyToClipboardNewCaptures() const override;
 	void setAutoCopyToClipboardNewCaptures(bool enabled) override;
 

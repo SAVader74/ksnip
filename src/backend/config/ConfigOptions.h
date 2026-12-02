@@ -27,6 +27,7 @@ class ConfigOptions
 public:
 	static QString rememberPositionString();
 	static QString promptSaveBeforeExitString();
+	static QString thumbnailPopupEnabledString();
 	static QString autoCopyToClipboardNewCapturesString();
 	static QString autoSaveNewCapturesString();
 	static QString rememberToolSelectionString();

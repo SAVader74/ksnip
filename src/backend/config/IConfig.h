@@ -45,6 +45,9 @@ public:
 	virtual bool promptSaveBeforeExit() const = 0;
 	virtual void setPromptSaveBeforeExit(bool enabled) = 0;
 
+	virtual bool thumbnailPopupEnabled() const = 0;
+	virtual void setThumbnailPopupEnabled(bool enabled) = 0;
+
 	virtual bool autoCopyToClipboardNewCaptures() const = 0;
 	virtual void setAutoCopyToClipboardNewCaptures(bool enabled) = 0;
 

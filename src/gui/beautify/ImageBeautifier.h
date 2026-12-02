@@ -1,0 +1,53 @@
+/*
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 2 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program; if not, write to the Free Software
+ * Foundation, Inc., 51 Franklin Street, Fifth Floor,
+ * Boston, MA 02110-1301, USA.
+ */
+
+#ifndef KSNIP_IMAGEBEAUTIFIER_H
+#define KSNIP_IMAGEBEAUTIFIER_H
+
+#include <QImage>
+#include <QColor>
+#include <QList>
+#include <QString>
+
+struct BeautifyPreset
+{
+	QString name;
+	QColor from;
+	QColor to;
+	bool transparent;
+};
+
+struct BeautifyOptions
+{
+	int preset = 0;
+	int padding = 64;
+	int cornerRadius = 12;
+	int shadow = 30;
+};
+
+/*
+ * Puts a screenshot on a nice gradient background with rounded corners and a
+ * soft shadow, like the "background" tool in popular Mac screenshot apps.
+ */
+class ImageBeautifier
+{
+public:
+	static QList<BeautifyPreset> presets();
+	static QImage apply(const QImage &image, const BeautifyOptions &options);
+};
+
+#endif //KSNIP_IMAGEBEAUTIFIER_H

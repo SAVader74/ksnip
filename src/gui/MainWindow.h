@@ -62,6 +62,8 @@
 #include "src/plugins/IPluginManager.h"
 
 
+class CaptureThumbnailPopup;
+
 class MainWindow : public QMainWindow, public ICaptureChangeListener, public IImageProcessor, public IResizableWindow, public IDragContentProvider
 {
     Q_OBJECT
@@ -115,6 +117,9 @@ private:
 	QAction *mAboutAction;
 	QAction *mOpenImageAction;
 	QAction *mScaleAction;
+	QAction *mBeautifyAction;
+	QPointer<CaptureThumbnailPopup> mThumbnailPopup;
+	bool mIsFreshCapture;
 	QAction *mRotateAction;
 	QAction *mAddWatermarkAction;
 	QAction *mPasteAction;
@@ -188,6 +193,9 @@ private slots:
 	void actionTriggered(const Action &action);
 	void showAfterAction(bool minimized);
 	void showOcrWindow();
+	void processNewCapture(const CaptureDto &capture);
+	void showBeautifyDialog();
+	void showThumbnailPopup();
 };
 
 #endif // KSNIP_MAINWINDOW_H

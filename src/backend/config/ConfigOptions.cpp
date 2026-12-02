@@ -29,6 +29,11 @@ QString ConfigOptions::promptSaveBeforeExitString()
 	return applicationSectionString() + QLatin1String("PromptSaveBeforeExit");
 }
 
+QString ConfigOptions::thumbnailPopupEnabledString()
+{
+	return applicationSectionString() + QLatin1String("ThumbnailPopupEnabled");
+}
+
 QString ConfigOptions::autoCopyToClipboardNewCapturesString()
 {
 	return applicationSectionString() + QLatin1String("AutoCopyToClipboardNewCaptures");

@@ -54,6 +54,19 @@ void Config::setPromptSaveBeforeExit(bool  enabled)
 	saveValue(ConfigOptions::promptSaveBeforeExitString(), enabled);
 }
 
+bool Config::thumbnailPopupEnabled() const
+{
+	return loadValue(ConfigOptions::thumbnailPopupEnabledString(), true).toBool();
+}
+
+void Config::setThumbnailPopupEnabled(bool enabled)
+{
+	if (thumbnailPopupEnabled() == enabled) {
+		return;
+	}
+	saveValue(ConfigOptions::thumbnailPopupEnabledString(), enabled);
+}
+
 bool Config::autoCopyToClipboardNewCaptures() const
 {
 	return loadValue(ConfigOptions::autoCopyToClipboardNewCapturesString(), false).toBool();
@@ -269,7 +282,7 @@ void Config::setSaveFormat(const QString& format)
 
 QString Config::applicationStyle() const
 {
-	auto defaultStyle = QLatin1String("Fusion");
+	auto defaultStyle = QLatin1String("Modern Auto");
 	return loadValue(ConfigOptions::applicationStyleString(), defaultStyle).toString();
 }
 
