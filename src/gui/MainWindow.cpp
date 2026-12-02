@@ -419,7 +419,11 @@ void MainWindow::setEnablements(bool enabled)
 	mModifyCanvasAction->setEnabled(enabled);
 	mCutAction->setEnabled(enabled);
 	mActionProcessor->setPostProcessingEnabled(enabled);
+#ifdef _WIN32
+	mOcrAction->setEnabled(enabled); // Windows has its own text recognition built in
+#else
 	mOcrAction->setEnabled(mPluginManager->isAvailable(PluginType::Ocr) && enabled);
+#endif
 }
 
 void MainWindow::loadSettings()
@@ -534,7 +538,7 @@ void MainWindow::initGui()
 	mBeautifyAction->setShortcut(Qt::SHIFT | Qt::Key_B);
 	connect(mBeautifyAction, &QAction::triggered, this, &MainWindow::showBeautifyDialog);
 
-	mTextAction->setText(tr("Copy Text from Image..."));
+	mTextAction->setText(tr("Copy Text from Image (OCR)..."));
 	mTextAction->setToolTip(tr("Read the text in the image and copy it to the clipboard"));
 	mTextAction->setShortcut(Qt::CTRL | Qt::SHIFT | Qt::Key_T);
 	connect(mTextAction, &QAction::triggered, this, &MainWindow::showTextRecognition);
@@ -999,5 +1003,11 @@ void MainWindow::showAfterAction(bool minimized)
 
 void MainWindow::showOcrWindow()
 {
+#ifdef _WIN32
+	if (!mPluginManager->isAvailable(PluginType::Ocr)) {
+		showTextRecognition();
+		return;
+	}
+#endif
 	mOcrWindowHandler->add(QPixmap::fromImage(mCaptureHandler->image()));
 }

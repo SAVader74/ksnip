@@ -125,8 +125,8 @@ MainToolBar::MainToolBar(
     mBeautifyAction->setIcon(iconLoader->loadForTheme(QLatin1String("beautify.svg")));
     connect(mBeautifyAction, &QAction::triggered, this, &MainToolBar::beautifyActionTriggered);
 
-    mTextAction->setText(tr("Text"));
-    mTextAction->setToolTip(tr("Read the text in the image and copy it (Ctrl+Shift+T)"));
+    mTextAction->setText(tr("OCR"));
+    mTextAction->setToolTip(tr("OCR: read the text in the image and copy it (Ctrl+Shift+T)"));
     mTextAction->setIcon(iconLoader->loadForTheme(QLatin1String("ocrtext.svg")));
     connect(mTextAction, &QAction::triggered, this, &MainToolBar::textActionTriggered);
 

@@ -82,7 +82,7 @@ CaptureThumbnailPopup::CaptureThumbnailPopup(const QImage &image, QWidget *paren
 	addButton(tr("Copy"), tr("Copy to clipboard"), &CaptureThumbnailPopup::copyRequested);
 	addButton(tr("Save"), tr("Save the image"), &CaptureThumbnailPopup::saveRequested);
 	addButton(tr("Edit"), tr("Open in the editor"), &CaptureThumbnailPopup::editRequested);
-	addButton(tr("Text"), tr("Read the text in the image and copy it"), &CaptureThumbnailPopup::textRequested);
+	addButton(tr("OCR"), tr("OCR: read the text in the image and copy it"), &CaptureThumbnailPopup::textRequested);
 	addButton(tr("Beautify"), tr("Add a background, rounded corners and shadow"), &CaptureThumbnailPopup::beautifyRequested);
 
 	auto closeButton = new QToolButton(this);
