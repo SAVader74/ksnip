@@ -19,6 +19,12 @@
 
 #include "CustomToolButton.h"
 
+#include <QPainter>
+#include <QStylePainter>
+#include <QStyleOptionToolButton>
+#include <QApplication>
+#include <QPolygonF>
+
 namespace kImageAnnotator {
 
 CustomToolButton::CustomToolButton(QWidget *parent) : QToolButton(parent)
@@ -28,6 +34,29 @@ CustomToolButton::CustomToolButton(QWidget *parent) : QToolButton(parent)
 	setIconSize(ScaledSizeProvider::scaledSize(QSize(24, 24)));
 	setFocusPolicy(Qt::NoFocus);
 	connect(this, &CustomToolButton::triggered, this, &CustomToolButton::setActiveAction);
+}
+
+void CustomToolButton::paintEvent(QPaintEvent *event)
+{
+	Q_UNUSED(event);
+
+	// The style hides the small drop down arrow of a selected button, so draw the button without it and add our own arrow
+	QStylePainter stylePainter(this);
+	QStyleOptionToolButton option;
+	initStyleOption(&option);
+	auto hasMenu = menu() != nullptr;
+	option.features &= ~(QStyleOptionToolButton::HasMenu | QStyleOptionToolButton::MenuButtonPopup);
+	stylePainter.drawComplexControl(QStyle::CC_ToolButton, option);
+
+	if (hasMenu) {
+		QPainter painter(this);
+		painter.setRenderHint(QPainter::Antialiasing);
+		painter.setPen(Qt::NoPen);
+		painter.setBrush(QApplication::palette().color(QPalette::Window).lightness() < 128 ? QColor(0xcf, 0xd3, 0xdc) : QColor(0x4d, 0x52, 0x60));
+		auto x = width() - 10.0;
+		auto y = height() - 12.0;
+		painter.drawPolygon(QPolygonF({QPointF(x, y), QPointF(x + 6, y), QPointF(x + 3, y + 3.5)}));
+	}
 }
 
 void CustomToolButton::setButtonText(const QString &text)

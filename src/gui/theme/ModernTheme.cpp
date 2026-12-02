@@ -329,9 +329,7 @@ QToolButton[dragPill="true"]:hover { background-color: %1; }
 QToolButton[dragPill="true"]:disabled { border-color: %3; color: palette(mid); }
 kImageAnnotator--CustomToolButton:hover { background-color: %1; border-radius: 10px; }
 kImageAnnotator--CustomToolButton:checked { background-color: %2; border-radius: 10px; }
-kImageAnnotator--CustomToolButton::menu-button { border: 0px; width: 12px; subcontrol-origin: padding; subcontrol-position: bottom right; }
-kImageAnnotator--CustomToolButton::menu-arrow { image: url(%10); width: 10px; height: 10px; }
 
 QToolTip { background-color: %7; color: palette(text); border: 1px solid %3; border-radius: 8px; padding: 5px 9px; }
-)").arg(hover, pressed, line, accent, handle, folder, panel, field, dark ? QStringLiteral("#8a8f9c") : QStringLiteral("#b7bcc8"), dark ? QStringLiteral(":/icons/menuArrowDark.svg") : QStringLiteral(":/icons/menuArrowLight.svg"));
+)").arg(hover, pressed, line, accent, handle, folder, panel, field, dark ? QStringLiteral("#8a8f9c") : QStringLiteral("#b7bcc8"));
 }

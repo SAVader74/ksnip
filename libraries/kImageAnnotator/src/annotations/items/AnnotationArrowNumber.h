@@ -24,7 +24,7 @@
 
 namespace kImageAnnotator {
 
-// Click and drag: the arrow starts where you click and the number circle appears at the end of the arrow
+// Click and drag: the arrowhead points at the spot you click, the number circle appears at the other end where you let go
 class AnnotationArrowNumber : public AnnotationNumberArrow
 {
 Q_OBJECT
@@ -35,9 +35,6 @@ public:
 	Tools toolType() const override;
 	void addPoint(const QPointF &position, bool modified) override;
 	void finish() override;
-
-protected:
-	void updateShape() override;
 };
 
 } // namespace kImageAnnotator

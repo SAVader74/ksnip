@@ -23,6 +23,7 @@
 #include <QToolButton>
 #include <QAction>
 #include <QMenu>
+#include <QPaintEvent>
 
 #include "src/common/provider/ScaledSizeProvider.h"
 
@@ -42,6 +43,9 @@ public slots:
 	void setActiveAction(QAction *action);
 	void trigger();
 	void refreshText();
+
+protected:
+	void paintEvent(QPaintEvent *event) override;
 
 private:
 	QString mButtonText;
