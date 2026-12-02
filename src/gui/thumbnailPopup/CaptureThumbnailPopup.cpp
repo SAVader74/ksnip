@@ -61,7 +61,7 @@ CaptureThumbnailPopup::CaptureThumbnailPopup(const QImage &image, QWidget *paren
 	auto cardWidth = PreviewWidth + 2 * 12;
 	mPreviewRect = QRect(Margin + (cardWidth - previewSize.width()) / 2, Margin + 12, previewSize.width(), previewSize.height());
 
-	setFixedSize(cardWidth + 2 * Margin, PreviewHeight + 12 + ButtonRowHeight + 12 + 2 * Margin);
+	setFixedSize(cardWidth + 2 * Margin, previewSize.height() + 12 + ButtonRowHeight + 12 + 2 * Margin);
 
 	auto layout = new QHBoxLayout();
 	layout->setContentsMargins(0, 0, 0, 0);
@@ -85,7 +85,9 @@ CaptureThumbnailPopup::CaptureThumbnailPopup(const QImage &image, QWidget *paren
 	addButton(tr("Beautify"), tr("Add a background, rounded corners and shadow"), &CaptureThumbnailPopup::beautifyRequested);
 
 	auto closeButton = new QToolButton(this);
-	closeButton->setText(QStringLiteral("✕"));
+	auto isDark = palette().color(QPalette::Window).lightness() < 128;
+	closeButton->setIcon(QIcon(isDark ? QStringLiteral(":/icons/dark/tabclose.svg") : QStringLiteral(":/icons/light/tabclose.svg")));
+	closeButton->setIconSize(QSize(12, 12));
 	closeButton->setToolTip(tr("Close"));
 	closeButton->setCursor(Qt::PointingHandCursor);
 	connect(closeButton, &QToolButton::clicked, this, &QWidget::close);
@@ -93,7 +95,7 @@ CaptureThumbnailPopup::CaptureThumbnailPopup(const QImage &image, QWidget *paren
 	layout->addWidget(closeButton);
 
 	auto outer = new QVBoxLayout(this);
-	outer->setContentsMargins(Margin + 12, Margin + 12 + PreviewHeight + 8, Margin + 12, Margin + 12);
+	outer->setContentsMargins(Margin + 12, Margin + 12 + previewSize.height() + 8, Margin + 12, Margin + 12);
 	outer->addLayout(layout);
 
 	mCloseTimer.setSingleShot(true);
