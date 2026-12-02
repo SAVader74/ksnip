@@ -1,3 +1,5 @@
+> **This is the "Modern" Windows fork.** Installer and portable download: see [Releases](https://github.com/SAVader74/ksnip/releases) and [WINDOWS.md](WINDOWS.md).
+
 # [ksnip](http://ksnip.org/) 
 [![Linux build status][github-linux-badge]][github-linux-url] [![Windows build status][github-windows-badge]][github-windows-url] [![MacOS build status][github-macos-badge]][github-macos-url] [![GitHub commits (since latest release)][gh-comm-since-badge]][gh-comm-since-url]  
 [![Translation status][weblate-badge]][weblate-url] [![GitHub total downloads][gh-dl-badge]][gh-dl-url] [![SourceForge total downloads][sf-dt-badge]][sf-dt-badge-url] [![Discord][discord-badge]][discord-badge-url]
