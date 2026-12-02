@@ -31,6 +31,7 @@ MainToolBar::MainToolBar(
 	mCopyButton(new QToolButton(this)),
 	mCropButton(new QToolButton(this)),
 	mBeautifyButton(new QToolButton(this)),
+	mScrollButton(new QToolButton(this)),
 	mTextButton(new QToolButton(this)),
 	mUndoButton(new QToolButton(this)),
 	mRedoButton(new QToolButton(this)),
@@ -42,6 +43,7 @@ MainToolBar::MainToolBar(
 	mCopyAction(new QAction(this)),
 	mCropAction(new QAction(this)),
 	mBeautifyAction(new QAction(this)),
+	mScrollAction(new QAction(this)),
 	mTextAction(new QAction(this)),
 	mUndoAction(undoAction),
 	mRedoAction(redoAction)
@@ -77,6 +79,10 @@ MainToolBar::MainToolBar(
     mBeautifyButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
     mBeautifyButton->addAction(mBeautifyAction);
     mBeautifyButton->setDefaultAction(mBeautifyAction);
+
+    mScrollButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    mScrollButton->addAction(mScrollAction);
+    mScrollButton->setDefaultAction(mScrollAction);
 
     mTextButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
     mTextButton->addAction(mTextAction);
@@ -125,6 +131,11 @@ MainToolBar::MainToolBar(
     mBeautifyAction->setIcon(iconLoader->loadForTheme(QLatin1String("beautify.svg")));
     connect(mBeautifyAction, &QAction::triggered, this, &MainToolBar::beautifyActionTriggered);
 
+    mScrollAction->setText(tr("Scroll"));
+    mScrollAction->setToolTip(tr("Scrolling capture: select a scrollable area and ksnip scrolls it and joins the parts (Ctrl+Shift+L)"));
+    mScrollAction->setIcon(iconLoader->loadForTheme(QLatin1String("scroll.svg")));
+    connect(mScrollAction, &QAction::triggered, this, &MainToolBar::scrollCaptureTriggered);
+
     mTextAction->setText(tr("OCR"));
     mTextAction->setToolTip(tr("OCR: read the text in the image and copy it (Ctrl+Shift+T)"));
     mTextAction->setIcon(iconLoader->loadForTheme(QLatin1String("ocrtext.svg")));
@@ -143,6 +154,7 @@ MainToolBar::MainToolBar(
     addSeparator();
     addWidget(mCropButton);
     addWidget(mBeautifyButton);
+    addWidget(mScrollButton);
     addWidget(mTextButton);
     addSeparator();
     addWidget(mDelayLabel);

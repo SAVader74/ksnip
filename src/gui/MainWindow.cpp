@@ -25,6 +25,7 @@
 #include "src/gui/ocr/TextRecognitionDialog.h"
 #ifdef _WIN32
 #include "src/backend/ocr/WinTextRecognizer.h"
+#include "src/backend/scrollCapture/WinScrollCapture.h"
 #endif
 #include <QProcess>
 
@@ -54,6 +55,8 @@ MainWindow::MainWindow(DependencyInjector *dependencyInjector) :
 	mOpenImageAction(new QAction(this)),
 	mScaleAction(new QAction(this)),
 	mBeautifyAction(new QAction(this)),
+	mScrollCaptureAction(new QAction(this)),
+	mScrollCapturePending(false),
 	mTextAction(new QAction(this)),
 	mIsFreshCapture(false),
 	mRotateAction(new QAction(this)),
@@ -196,6 +199,12 @@ void MainWindow::processCapture(const CaptureDto &capture)
 
 void MainWindow::processNewCapture(const CaptureDto &capture)
 {
+	if (mScrollCapturePending) {
+		mScrollCapturePending = false;
+		runScrollCapture(capture);
+		return;
+	}
+
 	mIsFreshCapture = true;
 	// The monitor the user just finished selecting on is where the editor should appear
 	mTargetScreen = QGuiApplication::screenAt(QCursor::pos());
@@ -496,6 +505,7 @@ void MainWindow::initGui()
 	connect(mToolBar, &MainToolBar::captureDelayChanged, this, &MainWindow::captureDelayChanged);
 	connect(mToolBar, &MainToolBar::cropActionTriggered, mImageAnnotator, &IImageAnnotator::showCropper);
 	connect(mToolBar, &MainToolBar::beautifyActionTriggered, this, &MainWindow::showBeautifyDialog);
+	connect(mToolBar, &MainToolBar::scrollCaptureTriggered, this, &MainWindow::startScrollCapture);
 	connect(mToolBar, &MainToolBar::textActionTriggered, this, &MainWindow::showTextRecognition);
 
 	mSaveAsAction->setText(tr("Save As..."));
@@ -537,6 +547,10 @@ void MainWindow::initGui()
 	mBeautifyAction->setToolTip(tr("Add a background, rounded corners and a shadow"));
 	mBeautifyAction->setShortcut(Qt::SHIFT | Qt::Key_B);
 	connect(mBeautifyAction, &QAction::triggered, this, &MainWindow::showBeautifyDialog);
+
+	mScrollCaptureAction->setText(tr("Scrolling Capture..."));
+	mScrollCaptureAction->setShortcut(Qt::CTRL | Qt::SHIFT | Qt::Key_L);
+	connect(mScrollCaptureAction, &QAction::triggered, this, &MainWindow::startScrollCapture);
 
 	mTextAction->setText(tr("Copy Text from Image (OCR)..."));
 	mTextAction->setToolTip(tr("Read the text in the image and copy it to the clipboard"));
@@ -664,6 +678,7 @@ void MainWindow::initGui()
 	menu->addAction(mScaleAction);
 	menu->addAction(mRotateAction);
 	menu->addAction(mBeautifyAction);
+	menu->addAction(mScrollCaptureAction);
 	menu->addAction(mTextAction);
 	menu->addAction(mCutAction);
 	menu->addAction(mAddWatermarkAction);
@@ -936,6 +951,47 @@ void MainWindow::showBeautifyDialog()
 		captureChanged();
 		mWindowResizer->resize();
 	}
+}
+
+void MainWindow::startScrollCapture()
+{
+#ifdef _WIN32
+	if (!mCaptureHandler->canTakeNew()) {
+		return;
+	}
+	mScrollCapturePending = true;
+	capture(CaptureModes::RectArea, false, 0);
+#else
+	NotifyOperation operation(tr("Scrolling capture"), tr("Scrolling capture is only available on Windows."), NotificationTypes::Information, mNotificationService, mConfig);
+	operation.execute();
+#endif
+}
+
+void MainWindow::runScrollCapture(const CaptureDto &capture)
+{
+#ifdef _WIN32
+	mTargetScreen = QGuiApplication::screenAt(QCursor::pos());
+	if (capture.screenshot.isNull()) {
+		processNewCapture(capture);
+		return;
+	}
+
+	// The window and the selection overlay stay out of the way while the page is scrolled
+	auto scroller = new WinScrollCapture(capture.screenshot.toImage(), this);
+	connect(scroller, &WinScrollCapture::finished, this, [this, scroller](const QImage &result, const QString &message) {
+		scroller->deleteLater();
+		mIsFreshCapture = true;
+		processCapture(CaptureDto(QPixmap::fromImage(result)));
+		mIsFreshCapture = false;
+		if (!message.isEmpty()) {
+			NotifyOperation operation(tr("Scrolling capture"), message, NotificationTypes::Warning, mNotificationService, mConfig);
+			operation.execute();
+		}
+	}, Qt::QueuedConnection);
+	scroller->start();
+#else
+	processNewCapture(capture);
+#endif
 }
 
 void MainWindow::showTextRecognition()

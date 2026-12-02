@@ -64,6 +64,7 @@ signals:
     void captureDelayChanged(int delay) const;
     void cropActionTriggered() const;
     void beautifyActionTriggered() const;
+    void scrollCaptureTriggered() const;
     void textActionTriggered() const;
 
 public slots:
@@ -74,6 +75,7 @@ private:
     QToolButton *mCopyButton;
     QToolButton *mCropButton;
     QToolButton *mBeautifyButton;
+    QToolButton *mScrollButton;
     QToolButton *mTextButton;
     QToolButton *mUndoButton;
     QToolButton *mRedoButton;
@@ -85,6 +87,7 @@ private:
     QAction *mCopyAction;
     QAction *mCropAction;
     QAction *mBeautifyAction;
+    QAction *mScrollAction;
     QAction *mTextAction;
     QAction *mUndoAction;
     QAction *mRedoAction;

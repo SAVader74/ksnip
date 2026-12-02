@@ -118,6 +118,8 @@ private:
 	QAction *mOpenImageAction;
 	QAction *mScaleAction;
 	QAction *mBeautifyAction;
+	QAction *mScrollCaptureAction;
+	bool mScrollCapturePending;
 	QAction *mTextAction;
 	QPointer<CaptureThumbnailPopup> mThumbnailPopup;
 	bool mIsFreshCapture;
@@ -198,6 +200,8 @@ private slots:
 	void processNewCapture(const CaptureDto &capture);
 	void showBeautifyDialog();
 	void showTextRecognition();
+	void startScrollCapture();
+	void runScrollCapture(const CaptureDto &capture);
 	void showThumbnailPopup();
 	void toggleColorMode();
 	void fitWindowToImage();
