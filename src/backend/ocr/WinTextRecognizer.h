@@ -26,10 +26,24 @@
  * Reads the text out of an image using the OCR that is built into Windows 10
  * and 11, so nothing extra needs to be installed. Runs in its own thread.
  */
+struct OcrPreparation
+{
+	double scale = 0;          // 0 = choose automatically from the image size
+	bool grayscale = false;
+	bool autoInvert = false;   // turn light-on-dark text into dark-on-light
+	bool sharpen = false;
+};
+
 class WinTextRecognizer : public QThread
 {
 	Q_OBJECT
 public:
+	static QImage prepare(const QImage &image, const OcrPreparation &options);
+	// Blocks, so never call it from the GUI thread
+	// Reads the image several different ways at the same time and keeps the answer the others agree with most
+	static QString recognizeBest(const QImage &image, QString &language, QString &error);
+	static QString recognizeBlocking(const QImage &image, const OcrPreparation &options, QString &language, QString &error);
+
 	explicit WinTextRecognizer(const QImage &image, QObject *parent = nullptr);
 
 signals:
