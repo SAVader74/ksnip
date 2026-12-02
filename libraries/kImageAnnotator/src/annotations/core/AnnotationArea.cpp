@@ -95,6 +95,7 @@ void AnnotationArea::insertImageItem(const QPointF &position, const QPixmap &ima
 void AnnotationArea::replaceBackgroundImage(const QPixmap &image)
 {
 	mBackgroundImage = QSharedPointer<QGraphicsPixmapItem>(addPixmap(image));
+	mAutoCanvasColor = findEdgeColor(image);
 	setSceneRect(QRect());
 }
 
@@ -242,7 +243,56 @@ void AnnotationArea::setCanvasColor(const QColor &color)
 
 QColor AnnotationArea::canvasColor() const
 {
+	return resolveCanvasColor(mCanvasColor);
+}
+
+QColor AnnotationArea::rawCanvasColor() const
+{
 	return mCanvasColor;
+}
+
+QColor AnnotationArea::resolveCanvasColor(const QColor &color) const
+{
+	if (color.isValid()) {
+		return color;
+	}
+	return mAutoCanvasColor.isValid() ? mAutoCanvasColor : QColor(Qt::white);
+}
+
+// The most common colour along the border of the picture, so extra canvas blends in (black stays black, yellow stays yellow)
+QColor AnnotationArea::findEdgeColor(const QPixmap &pixmap) const
+{
+	auto image = pixmap.toImage();
+	if (image.isNull()) {
+		return {};
+	}
+
+	QHash<QRgb, int> counts;
+	auto count = [&](int x, int y) {
+		auto rgb = image.pixel(x, y);
+		// Group nearly identical shades together
+		counts[rgb & 0xF8F8F8] += 1;
+	};
+	auto stepX = qMax(1, image.width() / 400);
+	auto stepY = qMax(1, image.height() / 400);
+	for (int x = 0; x < image.width(); x += stepX) {
+		count(x, 0);
+		count(x, image.height() - 1);
+	}
+	for (int y = 0; y < image.height(); y += stepY) {
+		count(0, y);
+		count(image.width() - 1, y);
+	}
+
+	QRgb best = 0xFFFFFFFF;
+	int bestCount = -1;
+	for (auto it = counts.constBegin(); it != counts.constEnd(); ++it) {
+		if (it.value() > bestCount) {
+			bestCount = it.value();
+			best = it.key();
+		}
+	}
+	return QColor::fromRgb(qRed(best), qGreen(best), qBlue(best));
 }
 
 void AnnotationArea::modifyCanvas(const QRectF &canvasRect, const QColor &color)

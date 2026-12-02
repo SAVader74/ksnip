@@ -385,7 +385,7 @@ void Config::initGeneralSettings()
 	mSwitchToSelectToolAfterDrawingItem = false;
 	mSelectItemAfterDrawing = true;
 	mNumberUpdateMode = NumberUpdateMode::UpdateOnlyNewNumbers;
-	mCanvasColor = Qt::white;
+	mCanvasColor = QColor(); // invalid means: match the picture
 }
 
 QColor Config::loadToolColor(Tools toolType)

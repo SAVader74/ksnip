@@ -43,6 +43,7 @@ ModifyCanvasWidget::ModifyCanvasWidget() :
 	mInputValidator(new QIntValidator(-9999, 9999, this)),
 	mRestrictCheckBox(new QCheckBox(this)),
 	mColorDialogButton(new ColorDialogButton(this)),
+	mBackgroundCombo(new QComboBox(this)),
 	mZoomPicker(new ZoomPicker(this))
 {
 	initSelectionHandler();
@@ -110,9 +111,16 @@ void ModifyCanvasWidget::initGui()
 	mHeightLineEdit->setFixedSize(width, mHeightLineEdit->minimumSizeHint().height());
 	connect(mHeightLineEdit, &QLineEdit::textEdited, this, &ModifyCanvasWidget::heightChanged);
 
-	mColorLabel->setText(tr("Color:"));
+	mColorLabel->setText(tr("Background:"));
 	mColorLabel->setToolTip(tr("Canvas Background Color"));
-	connect(mColorDialogButton, &ColorDialogButton::colorChanged, mModifyCanvasView, &ModifyCanvasView::setCanvasColor);
+	mBackgroundCombo->addItem(tr("Match picture"));
+	mBackgroundCombo->addItem(tr("Transparent"));
+	mBackgroundCombo->addItem(tr("Colour"));
+	mBackgroundCombo->setToolTip(tr("Match picture: extra space gets the colour found along the edge of the picture, so black stays black.") + QLatin1String("\n") +
+		tr("Transparent: extra space has no colour (save as PNG to keep it).") + QLatin1String("\n") +
+		tr("Colour: pick your own colour."));
+	connect(mBackgroundCombo, QOverload<int>::of(&QComboBox::currentIndexChanged), this, &ModifyCanvasWidget::backgroundModeChanged);
+	connect(mColorDialogButton, &ColorDialogButton::colorChanged, this, &ModifyCanvasWidget::backgroundModeChanged);
 
 	mApplyButton->setText(tr("Apply"));
 	connect(mApplyButton, &QPushButton::clicked, this, &ModifyCanvasWidget::apply);
@@ -126,6 +134,7 @@ void ModifyCanvasWidget::initGui()
 	mPanelLayout->addWidget(mRestrictCheckBox);
 	mPanelLayout->addSpacing(10);
 	mPanelLayout->addWidget(mColorLabel);
+	mPanelLayout->addWidget(mBackgroundCombo);
 	mPanelLayout->addWidget(mColorDialogButton);
 	mPanelLayout->addSpacing(10);
 	mPanelLayout->addWidget(mPositionXLabel);
@@ -164,7 +173,12 @@ void ModifyCanvasWidget::reset()
 	auto selection = mAnnotationArea->canvasRect();
 	auto selectionLimit = mAnnotationArea->sceneRect();
 	mSelectionHandler->resetSelection(selection, selectionLimit);
-	mColorDialogButton->setColor(mAnnotationArea->canvasColor());
+	auto raw = mAnnotationArea->rawCanvasColor();
+	mColorDialogButton->setColor(mAnnotationArea->canvasColor().alpha() == 0 ? QColor(Qt::white) : mAnnotationArea->canvasColor());
+	mBackgroundCombo->blockSignals(true);
+	mBackgroundCombo->setCurrentIndex(!raw.isValid() ? 0 : (raw.alpha() == 0 ? 1 : 2));
+	mBackgroundCombo->blockSignals(false);
+	mColorDialogButton->setEnabled(mBackgroundCombo->currentIndex() == 2);
 	mModifyCanvasView->setCanvasColor(mAnnotationArea->canvasColor());
 	mModifyCanvasView->setCanvasRect(mAnnotationArea->canvasRect());
 }
@@ -180,8 +194,26 @@ void ModifyCanvasWidget::initZoomPicker()
 
 void ModifyCanvasWidget::apply()
 {
-	mAnnotationArea->modifyCanvas(mSelectionHandler->selection(), mColorDialogButton->color());
+	mAnnotationArea->modifyCanvas(mSelectionHandler->selection(), chosenColor());
 	emit closing();
+}
+
+QColor ModifyCanvasWidget::chosenColor() const
+{
+	switch (mBackgroundCombo->currentIndex()) {
+		case 0:
+			return {};
+		case 1:
+			return QColor(0, 0, 0, 0);
+		default:
+			return mColorDialogButton->color();
+	}
+}
+
+void ModifyCanvasWidget::backgroundModeChanged()
+{
+	mColorDialogButton->setEnabled(mBackgroundCombo->currentIndex() == 2);
+	mModifyCanvasView->setCanvasColor(mAnnotationArea->resolveCanvasColor(chosenColor()));
 }
 
 void ModifyCanvasWidget::selectionChanged(const QRectF &rect)

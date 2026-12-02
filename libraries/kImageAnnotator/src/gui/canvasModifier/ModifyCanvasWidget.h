@@ -28,6 +28,7 @@
 #include <QHBoxLayout>
 #include <QIntValidator>
 #include <QCheckBox>
+#include <QComboBox>
 
 #include "ModifyCanvasView.h"
 #include "ModifyCanvasSelectionRestrictor.h"
@@ -75,6 +76,7 @@ private:
 	QIntValidator *mInputValidator;
 	QCheckBox *mRestrictCheckBox;
 	ColorDialogButton *mColorDialogButton;
+	QComboBox *mBackgroundCombo;
 	ZoomPicker *mZoomPicker;
 
 	void initGui();
@@ -82,6 +84,7 @@ private:
 	void initSelectionHandler() const;
 	void reset();
 	void initZoomPicker();
+	QColor chosenColor() const;
 
 private slots:
 	void apply();
@@ -91,6 +94,7 @@ private slots:
 	void widthChanged(const QString &text);
 	void heightChanged(const QString &text);
 	void restrictionChanged();
+	void backgroundModeChanged();
 };
 
 } // kImageAnnotator namespace

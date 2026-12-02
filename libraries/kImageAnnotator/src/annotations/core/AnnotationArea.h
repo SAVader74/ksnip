@@ -87,7 +87,9 @@ public:
 	QRectF canvasRect() const;
 	bool isCustomCanvasRect() const;
 	void setCanvasColor(const QColor &color);
-	QColor canvasColor() const;
+	QColor canvasColor() const; // colour actually used, an invalid saved colour means "match the picture"
+	QColor rawCanvasColor() const;
+	QColor resolveCanvasColor(const QColor &color) const;
 	void modifyCanvas(const QRectF &canvasRect, const QColor &color);
 	QRectF backgroundImageRect() const;
 	void cut(const QRectF &rect);
@@ -125,6 +127,8 @@ private:
 	IDevicePixelRatioScaler *mDevicePixelRatioScaler;
 	QRectF mCanvasRect;
 	QColor mCanvasColor;
+	QColor mAutoCanvasColor;
+	QColor findEdgeColor(const QPixmap &pixmap) const;
 
     void addItemAtPosition(const QPointF& position);
     void addPointToCurrentItem(const QPointF& position);
