@@ -21,6 +21,8 @@
 #include "MainWindow.h"
 #include "src/gui/beautify/BeautifyDialog.h"
 #include "src/gui/thumbnailPopup/CaptureThumbnailPopup.h"
+#include "src/gui/theme/ModernTheme.h"
+#include <QProcess>
 
 MainWindow::MainWindow(DependencyInjector *dependencyInjector) :
 	QMainWindow(),
@@ -606,6 +608,17 @@ void MainWindow::initGui()
 
 	addToolBar(mToolBar);
 
+	// Sun / moon switch in the corner of the menu bar
+	auto modeButton = new QToolButton(this);
+	auto isDarkNow = ModernTheme::isDark(mConfig->applicationStyle());
+	modeButton->setIcon(ModernTheme::modeIcon(isDarkNow, palette().color(QPalette::WindowText)));
+	modeButton->setIconSize(QSize(18, 18));
+	modeButton->setAutoRaise(true);
+	modeButton->setCursor(Qt::PointingHandCursor);
+	modeButton->setToolTip(isDarkNow ? tr("Switch to light mode (restarts ksnip)") : tr("Switch to dark mode (restarts ksnip)"));
+	connect(modeButton, &QToolButton::clicked, this, &MainWindow::toggleColorMode);
+	menuBar()->setCornerWidget(modeButton, Qt::TopRightCorner);
+
 	if(mConfig->useTrayIcon()) {
 		connect(mTrayIcon, &TrayIcon::showEditorTriggered, [this](){ mVisibilityHandler->enforceVisible(); });
 		mTrayIcon->setCaptureActions(mToolBar->captureActions());
@@ -813,6 +826,26 @@ void MainWindow::captureEmpty()
 	if (isWindowMaximized()) {
 		mResizeOnNormalize = true;
 	}
+}
+
+void MainWindow::toggleColorMode()
+{
+	if (!mCaptureHandler->canClose()) {
+		return;
+	}
+
+	auto dark = ModernTheme::isDark(mConfig->applicationStyle());
+	mConfig->setApplicationStyle(ModernTheme::nameForDark(!dark));
+
+	// Icons are chosen when the window is built, so a quick restart gives a clean switch
+	QProcess::startDetached(QStringLiteral("powershell.exe"), {
+		QStringLiteral("-NoProfile"), QStringLiteral("-WindowStyle"), QStringLiteral("Hidden"),
+		QStringLiteral("-Command"),
+		QStringLiteral("Start-Sleep -Seconds 1; Start-Process -FilePath '%1'").arg(QCoreApplication::applicationFilePath().replace(QLatin1Char('/'), QLatin1Char('\\')))
+	});
+
+	mTrayIcon->hide();
+	QCoreApplication::exit(0);
 }
 
 void MainWindow::showBeautifyDialog()

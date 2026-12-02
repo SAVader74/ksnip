@@ -20,6 +20,8 @@
 
 #include <QApplication>
 #include <QStringList>
+#include <QIcon>
+#include <QColor>
 
 /*
  * A softer, rounder look for the whole application. Three variants:
@@ -32,6 +34,11 @@ public:
 	static QStringList styleNames();
 	static bool isModernStyle(const QString &name);
 	static void apply(QApplication &app, const QString &styleName);
+	// True when the given style name ends up dark (Auto follows Windows)
+	static bool isDark(const QString &styleName);
+	static QString nameForDark(bool dark);
+	// Sun when the app is dark (click to go light), moon when light (click to go dark)
+	static QIcon modeIcon(bool currentlyDark, const QColor &color);
 
 private:
 	static bool systemUsesDarkMode();

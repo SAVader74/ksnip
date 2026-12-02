@@ -196,6 +196,7 @@ private slots:
 	void processNewCapture(const CaptureDto &capture);
 	void showBeautifyDialog();
 	void showThumbnailPopup();
+	void toggleColorMode();
 };
 
 #endif // KSNIP_MAINWINDOW_H

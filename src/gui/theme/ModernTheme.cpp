@@ -18,6 +18,9 @@
 #include "ModernTheme.h"
 
 #include <QPalette>
+#include <QPainter>
+#include <QPainterPath>
+#include <QPixmap>
 #include <QSettings>
 #include <QStyleFactory>
 #include <QFont>
@@ -48,6 +51,51 @@ bool ModernTheme::systemUsesDarkMode()
 #endif
 }
 
+bool ModernTheme::isDark(const QString &styleName)
+{
+	return styleName == Dark || (styleName == Auto && systemUsesDarkMode());
+}
+
+QString ModernTheme::nameForDark(bool dark)
+{
+	return dark ? Dark : Light;
+}
+
+QIcon ModernTheme::modeIcon(bool currentlyDark, const QColor &color)
+{
+	const int size = 64;
+	QPixmap pixmap(size, size);
+	pixmap.fill(Qt::transparent);
+
+	QPainter painter(&pixmap);
+	painter.setRenderHint(QPainter::Antialiasing);
+	painter.setPen(Qt::NoPen);
+	painter.setBrush(color);
+
+	if (currentlyDark) {
+		// Sun: disc with rays
+		painter.drawEllipse(QPointF(32, 32), 11, 11);
+		painter.setPen(QPen(color, 4.5, Qt::SolidLine, Qt::RoundCap));
+		for (int i = 0; i < 8; ++i) {
+			painter.save();
+			painter.translate(32, 32);
+			painter.rotate(i * 45);
+			painter.drawLine(QPointF(0, -19), QPointF(0, -26));
+			painter.restore();
+		}
+	} else {
+		// Moon: crescent
+		QPainterPath moon;
+		moon.addEllipse(QPointF(30, 32), 20, 20);
+		QPainterPath cut;
+		cut.addEllipse(QPointF(40, 26), 17, 17);
+		painter.drawPath(moon.subtracted(cut));
+	}
+
+	painter.end();
+	return QIcon(pixmap);
+}
+
 void ModernTheme::apply(QApplication &app, const QString &styleName)
 {
 	if (!isModernStyle(styleName)) {
@@ -55,7 +103,7 @@ void ModernTheme::apply(QApplication &app, const QString &styleName)
 		return;
 	}
 
-	auto dark = styleName == Dark || (styleName == Auto && systemUsesDarkMode());
+	auto dark = isDark(styleName);
 
 	app.setStyle(QStyleFactory::create(QStringLiteral("Fusion")));
 	app.setPalette(palette(dark));
@@ -120,10 +168,8 @@ QString ModernTheme::styleSheet(bool dark)
 
 	return QString::fromUtf8(R"(
 QToolBar { border: 0px; spacing: 4px; padding: 4px; }
-QToolButton { border: 1px solid transparent; border-radius: 8px; padding: 5px; }
-QToolButton:hover { background: %1; }
-QToolButton:pressed, QToolButton:checked { background: %2; }
-QToolButton::menu-indicator { image: none; }
+QToolBar QToolButton:hover { background-color: %1; border-radius: 6px; }
+QToolBar QToolButton:pressed, QToolBar QToolButton:checked { background-color: %2; border-radius: 6px; }
 
 QPushButton { border: 1px solid %3; border-radius: 8px; padding: 6px 14px; }
 QPushButton:hover { border-color: %4; }
@@ -136,10 +182,10 @@ QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox, QPlainTextEdit, QTextEdit {
 QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus { border-color: %4; }
 QComboBox::drop-down { border: 0px; width: 22px; }
 
-QMenuBar { padding: 2px; }
+QMenuBar { padding: 2px; background-color: palette(window); color: palette(window-text); }
 QMenuBar::item { padding: 5px 10px; border-radius: 6px; background: transparent; }
 QMenuBar::item:selected { background: %1; }
-QMenu { border: 1px solid %3; border-radius: 10px; padding: 6px; }
+QMenu { background-color: palette(window); color: palette(window-text); border: 1px solid %3; border-radius: 10px; padding: 6px; }
 QMenu::item { padding: 6px 24px 6px 12px; border-radius: 6px; }
 QMenu::item:selected { background: %4; color: white; }
 QMenu::separator { height: 1px; background: %3; margin: 5px 8px; }
@@ -155,6 +201,6 @@ QScrollBar::handle:horizontal { background: %5; border-radius: 5px; min-width: 3
 QScrollBar::add-line, QScrollBar::sub-line { width: 0px; height: 0px; }
 QScrollBar::add-page, QScrollBar::sub-page { background: transparent; }
 
-QToolTip { border: 1px solid %3; border-radius: 6px; padding: 4px 8px; }
+QToolTip { background-color: palette(base); color: palette(text); border: 1px solid %3; border-radius: 6px; padding: 4px 8px; }
 )").arg(hover, pressed, line, accent, dark ? QStringLiteral("#4a4e59") : QStringLiteral("#bfc3cc"));
 }
