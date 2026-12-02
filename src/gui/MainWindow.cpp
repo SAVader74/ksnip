@@ -227,6 +227,43 @@ void MainWindow::resizeToContent()
 	}
 	mMainLayout->setSizeConstraint(QLayout::SetMinAndMaxSize);
 	setMinimumSize(minimumSizeHint()); // Workaround for issue #588
+
+	// The editor's own size hint is much larger than the picture, so fit the window to the picture afterwards
+	QTimer::singleShot(0, this, &MainWindow::fitWindowToImage);
+}
+
+void MainWindow::fitWindowToImage()
+{
+	if (isMaximized() || isFullScreen() || !isVisible() || !mImageAnnotator->isVisible()) {
+		return;
+	}
+
+	auto image = mCaptureHandler->image();
+	if (image.isNull()) {
+		return;
+	}
+
+	// The canvas is the biggest visible graphics view inside the editor
+	QGraphicsView *canvas = nullptr;
+	for (auto view : mImageAnnotator->widget()->findChildren<QGraphicsView *>()) {
+		if (view->isVisible() && (canvas == nullptr || view->viewport()->width() * view->viewport()->height() > canvas->viewport()->width() * canvas->viewport()->height())) {
+			canvas = view;
+		}
+	}
+
+	if (canvas == nullptr || canvas->viewport()->width() < 50 || canvas->viewport()->height() < 50) {
+		return;
+	}
+
+	// Everything around the canvas (toolbar, menu, tool docks) stays as it is
+	auto chrome = size() - canvas->viewport()->size();
+	auto dpr = image.devicePixelRatio();
+	QSize imageSize(qRound(image.width() / dpr), qRound(image.height() / dpr));
+	QSize target = imageSize + chrome + QSize(4, 4);
+
+	auto available = screen()->availableGeometry().size() - QSize(40, 40);
+	target = target.boundedTo(available).expandedTo(minimumSizeHint());
+	resize(target);
 }
 
 bool MainWindow::isWindowMaximized()
@@ -349,6 +386,7 @@ void MainWindow::setEnablements(bool enabled)
 	mAddWatermarkAction->setEnabled(enabled);
 	mToolBar->setCopyActionEnabled(enabled);
 	mToolBar->setCropEnabled(enabled);
+	mToolBar->setBeautifyEnabled(enabled);
 	mSaveAsAction->setEnabled(enabled);
 	mSaveAllAction->setEnabled(enabled);
 	mPinAction->setEnabled(enabled);
@@ -429,6 +467,7 @@ void MainWindow::initGui()
 	connect(mToolBar, &MainToolBar::copyActionTriggered, this, &MainWindow::copyCaptureToClipboard);
 	connect(mToolBar, &MainToolBar::captureDelayChanged, this, &MainWindow::captureDelayChanged);
 	connect(mToolBar, &MainToolBar::cropActionTriggered, mImageAnnotator, &IImageAnnotator::showCropper);
+	connect(mToolBar, &MainToolBar::beautifyActionTriggered, this, &MainWindow::showBeautifyDialog);
 
 	mSaveAsAction->setText(tr("Save As..."));
 	mSaveAsAction->setShortcut(Qt::CTRL | Qt::SHIFT | Qt::Key_S);

@@ -197,6 +197,7 @@ private slots:
 	void showBeautifyDialog();
 	void showThumbnailPopup();
 	void toggleColorMode();
+	void fitWindowToImage();
 };
 
 #endif // KSNIP_MAINWINDOW_H

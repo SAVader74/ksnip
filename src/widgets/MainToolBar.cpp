@@ -30,6 +30,7 @@ MainToolBar::MainToolBar(
 	mSaveButton(new QToolButton(this)),
 	mCopyButton(new QToolButton(this)),
 	mCropButton(new QToolButton(this)),
+	mBeautifyButton(new QToolButton(this)),
 	mUndoButton(new QToolButton(this)),
 	mRedoButton(new QToolButton(this)),
 	mCaptureModePicker(new CaptureModePicker(captureModes, iconLoader)),
@@ -39,6 +40,7 @@ MainToolBar::MainToolBar(
 	mSaveAction(new QAction(this)),
 	mCopyAction(new QAction(this)),
 	mCropAction(new QAction(this)),
+	mBeautifyAction(new QAction(this)),
 	mUndoAction(undoAction),
 	mRedoAction(redoAction)
 {
@@ -69,6 +71,10 @@ MainToolBar::MainToolBar(
     mCropButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
     mCropButton->addAction(mCropAction);
     mCropButton->setDefaultAction(mCropAction);
+
+    mBeautifyButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    mBeautifyButton->addAction(mBeautifyAction);
+    mBeautifyButton->setDefaultAction(mBeautifyAction);
 
 	auto clockIcon = iconLoader->loadForTheme(QLatin1String("clock.svg"));
 	auto clockPixmap = clockIcon.pixmap(scaledSizeProvider->scaledSize(QSize(24, 24)));
@@ -108,6 +114,11 @@ MainToolBar::MainToolBar(
     mCropAction->setShortcut(Qt::SHIFT + Qt::Key_C);
     connect(mCropAction, &QAction::triggered, this, &MainToolBar::cropActionTriggered);
 
+    mBeautifyAction->setText(tr("Beautify"));
+    mBeautifyAction->setToolTip(tr("Add a background, rounded corners and a shadow (Shift+B)"));
+    mBeautifyAction->setIcon(iconLoader->loadForTheme(QLatin1String("beautify.svg")));
+    connect(mBeautifyAction, &QAction::triggered, this, &MainToolBar::beautifyActionTriggered);
+
     setWindowTitle(tr("Tools"));
     setFloatable(false);
     setMovable(false);
@@ -120,6 +131,7 @@ MainToolBar::MainToolBar(
     addWidget(mRedoButton);
     addSeparator();
     addWidget(mCropButton);
+    addWidget(mBeautifyButton);
     addSeparator();
     addWidget(mDelayLabel);
     addWidget(mDelayPicker);
@@ -155,6 +167,11 @@ void MainToolBar::setSaveActionEnabled(bool enabled)
 void MainToolBar::setCopyActionEnabled(bool enabled)
 {
     mCopyAction->setEnabled(enabled);
+}
+
+void MainToolBar::setBeautifyEnabled(bool enabled)
+{
+    mBeautifyAction->setEnabled(enabled);
 }
 
 void MainToolBar::setCropEnabled(bool enabled)

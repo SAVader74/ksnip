@@ -45,6 +45,7 @@ public:
     void setSaveActionEnabled(bool enabled);
     void setCopyActionEnabled(bool enabled);
     void setCropEnabled(bool enabled);
+    void setBeautifyEnabled(bool enabled);
     QAction* newCaptureAction() const;
     QAction* saveAction() const;
     QAction* copyToClipboardAction() const;
@@ -61,6 +62,7 @@ signals:
     void copyActionTriggered() const;
     void captureDelayChanged(int delay) const;
     void cropActionTriggered() const;
+    void beautifyActionTriggered() const;
 
 public slots:
     void newCaptureTriggered();
@@ -69,6 +71,7 @@ private:
     QToolButton *mSaveButton;
     QToolButton *mCopyButton;
     QToolButton *mCropButton;
+    QToolButton *mBeautifyButton;
     QToolButton *mUndoButton;
     QToolButton *mRedoButton;
     CaptureModePicker *mCaptureModePicker;
@@ -78,6 +81,7 @@ private:
     QAction *mSaveAction;
     QAction *mCopyAction;
     QAction *mCropAction;
+    QAction *mBeautifyAction;
     QAction *mUndoAction;
     QAction *mRedoAction;
 };
