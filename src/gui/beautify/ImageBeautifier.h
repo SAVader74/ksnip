@@ -22,6 +22,7 @@
 #include <QColor>
 #include <QList>
 #include <QString>
+#include <QStringList>
 
 struct BeautifyPreset
 {
@@ -29,6 +30,7 @@ struct BeautifyPreset
 	QColor from;
 	QColor to;
 	bool transparent;
+	int kind = 0;   // 0 gradient, 1 transparent, 2 blurred copy of the screenshot, 3 darker blurred copy
 };
 
 struct BeautifyOptions
@@ -37,6 +39,7 @@ struct BeautifyOptions
 	int padding = 64;
 	int cornerRadius = 12;
 	int shadow = 30;
+	int ratio = 0;   // index into ImageBeautifier::ratioNames(), 0 = as needed
 };
 
 /*
@@ -47,6 +50,7 @@ class ImageBeautifier
 {
 public:
 	static QList<BeautifyPreset> presets();
+	static QStringList ratioNames();
 	static QImage apply(const QImage &image, const BeautifyOptions &options);
 };
 

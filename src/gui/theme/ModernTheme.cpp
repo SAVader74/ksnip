@@ -24,8 +24,53 @@
 #include <QSettings>
 #include <QStyleFactory>
 #include <QFont>
+#include <QEvent>
+#include <QWidget>
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#include <dwmapi.h>
+#endif
 
 namespace {
+
+// Makes the Windows title bar match the app (dark or light) instead of staying white
+class ChromeFilter : public QObject
+{
+public:
+	ChromeFilter(bool dark, const QColor &caption, const QColor &text) : QObject(nullptr), mDark(dark), mCaption(caption), mText(text) {}
+
+protected:
+	bool eventFilter(QObject *watched, QEvent *event) override
+	{
+#ifdef _WIN32
+		if (event->type() == QEvent::Show && watched->isWidgetType()) {
+			auto widget = static_cast<QWidget *>(watched);
+			if (widget->isWindow()) {
+				auto hwnd = reinterpret_cast<HWND>(widget->winId());
+				BOOL dark = mDark ? TRUE : FALSE;
+				DwmSetWindowAttribute(hwnd, 20, &dark, sizeof(dark));   // dark title bar buttons and text
+				COLORREF caption = RGB(mCaption.red(), mCaption.green(), mCaption.blue());
+				COLORREF text = RGB(mText.red(), mText.green(), mText.blue());
+				DwmSetWindowAttribute(hwnd, 35, &caption, sizeof(caption));   // title bar colour (Windows 11)
+				DwmSetWindowAttribute(hwnd, 34, &caption, sizeof(caption));   // border colour
+				DwmSetWindowAttribute(hwnd, 36, &text, sizeof(text));         // title text colour
+			}
+		}
+#else
+		Q_UNUSED(watched) Q_UNUSED(event)
+#endif
+		return false;
+	}
+
+private:
+	bool mDark;
+	QColor mCaption;
+	QColor mText;
+};
+
 const QString Auto = QStringLiteral("Modern Auto");
 const QString Light = QStringLiteral("Modern Light");
 const QString Dark = QStringLiteral("Modern Dark");
@@ -114,6 +159,15 @@ void ModernTheme::apply(QApplication &app, const QString &styleName)
 	app.setFont(font);
 
 	app.setStyleSheet(styleSheet(dark));
+
+	static ChromeFilter *filter = nullptr;
+	if (filter != nullptr) {
+		app.removeEventFilter(filter);
+		delete filter;
+	}
+	auto p = palette(dark);
+	filter = new ChromeFilter(dark, p.color(QPalette::Window), p.color(QPalette::WindowText));
+	app.installEventFilter(filter);
 }
 
 QPalette ModernTheme::palette(bool dark)
@@ -160,39 +214,63 @@ QPalette ModernTheme::palette(bool dark)
 
 QString ModernTheme::styleSheet(bool dark)
 {
-	// Only shape and spacing here, colours come from the palette so icons keep matching.
-	const auto hover = dark ? QStringLiteral("rgba(255,255,255,26)") : QStringLiteral("rgba(0,0,0,18)");
-	const auto pressed = dark ? QStringLiteral("rgba(255,255,255,46)") : QStringLiteral("rgba(0,0,0,34)");
-	const auto line = dark ? QStringLiteral("#3a3d46") : QStringLiteral("#d6d9e0");
+	// Only shape and spacing here, base colours come from the palette so icons keep matching.
+	const auto hover = dark ? QStringLiteral("rgba(255,255,255,22)") : QStringLiteral("rgba(0,0,0,16)");
+	const auto pressed = dark ? QStringLiteral("rgba(255,255,255,40)") : QStringLiteral("rgba(0,0,0,30)");
+	const auto line = dark ? QStringLiteral("#34363f") : QStringLiteral("#d9dce4");
 	const auto accent = dark ? QStringLiteral("#5b8cff") : QStringLiteral("#2f6bff");
+	const auto handle = dark ? QStringLiteral("#4a4e59") : QStringLiteral("#bfc3cc");
+	const auto panel = dark ? QStringLiteral("#25272d") : QStringLiteral("#ffffff");
+	const auto field = dark ? QStringLiteral("#1a1b20") : QStringLiteral("#eef0f5");
+	const auto folder = dark ? QStringLiteral("dark") : QStringLiteral("light");
 
 	return QString::fromUtf8(R"(
-QToolBar { border: 0px; spacing: 4px; padding: 4px; }
-QToolBar QToolButton:hover { background-color: %1; border-radius: 6px; }
-QToolBar QToolButton:pressed, QToolBar QToolButton:checked { background-color: %2; border-radius: 6px; }
+/* Top toolbar: icons sit in soft rounded buttons, no frames */
+QToolBar { border: 0px; spacing: 2px; padding: 6px 8px; background: palette(window); }
+QToolBar::handle { image: none; width: 0px; height: 0px; }
+QToolBar::separator { width: 1px; background: %3; margin: 6px 8px; }
+QToolBar QToolButton { border: 0px; border-radius: 9px; padding: 7px 10px; margin: 0px 1px; }
+QToolBar QToolButton:hover { background-color: %1; }
+QToolBar QToolButton:pressed, QToolBar QToolButton:checked { background-color: %2; }
+QToolBar QToolButton:disabled { background: transparent; }
+QToolBar QToolButton::menu-button { border: 0px; width: 14px; border-top-right-radius: 9px; border-bottom-right-radius: 9px; }
+QToolBar QToolButton::menu-button:hover { background-color: %1; }
 
-QPushButton { border: 1px solid %3; border-radius: 8px; padding: 6px 14px; }
+QPushButton { border: 1px solid %3; border-radius: 9px; padding: 7px 16px; background: %7; }
 QPushButton:hover { border-color: %4; }
-QPushButton:default { border-color: %4; }
+QPushButton:default { background: %4; border-color: %4; color: white; }
 QPushButton:pressed { background: %2; }
+QPushButton:disabled { color: palette(mid); background: transparent; }
 
-QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox, QPlainTextEdit, QTextEdit {
-	border: 1px solid %3; border-radius: 7px; padding: 4px 8px;
-}
+QLineEdit, QPlainTextEdit, QTextEdit { border: 1px solid %3; border-radius: 8px; padding: 6px 10px; background: %8; selection-background-color: %4; }
+QSpinBox, QDoubleSpinBox { border: 1px solid %3; border-radius: 8px; padding: 5px 8px; background: %8; selection-background-color: %4; }
+QSpinBox::up-button, QSpinBox::down-button, QDoubleSpinBox::up-button, QDoubleSpinBox::down-button { width: 0px; border: 0px; }
+QComboBox { border: 1px solid %3; border-radius: 8px; padding: 5px 10px; background: %8; }
 QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus { border-color: %4; }
-QComboBox::drop-down { border: 0px; width: 22px; }
+QComboBox::drop-down { border: 0px; width: 24px; }
+QComboBox QAbstractItemView { background: %7; border: 1px solid %3; border-radius: 8px; padding: 4px; selection-background-color: %4; outline: 0; }
 
-QMenuBar { padding: 2px; background-color: palette(window); color: palette(window-text); }
-QMenuBar::item { padding: 5px 10px; border-radius: 6px; background: transparent; }
+QCheckBox, QRadioButton { spacing: 8px; }
+QSlider::groove:horizontal { height: 4px; background: %3; border-radius: 2px; }
+QSlider::sub-page:horizontal { background: %4; border-radius: 2px; }
+QSlider::handle:horizontal { background: white; border: 1px solid %9; width: 16px; height: 16px; margin: -7px 0; border-radius: 9px; }
+
+QMenuBar { padding: 2px 6px; background-color: palette(window); color: palette(window-text); }
+QMenuBar::item { padding: 5px 10px; border-radius: 7px; background: transparent; }
 QMenuBar::item:selected { background: %1; }
-QMenu { background-color: palette(window); color: palette(window-text); border: 1px solid %3; border-radius: 10px; padding: 6px; }
+QMenu { background-color: %7; color: palette(window-text); border: 1px solid %3; border-radius: 12px; padding: 6px; }
 /* Menu items keep the default layout so labels and shortcuts stay spaced correctly */
 
-QTabBar::tab { padding: 6px 14px; border-top-left-radius: 8px; border-top-right-radius: 8px; }
-QTabBar::close-button { image: url(:/icons/%6/tabclose.svg); subcontrol-position: right; border-radius: 4px; padding: 2px; }
+QTabBar::tab { padding: 7px 16px; border-top-left-radius: 9px; border-top-right-radius: 9px; margin-right: 2px; }
+QTabBar::tab:selected { background: %7; }
+QTabBar::close-button { image: url(:/icons/%6/tabclose.svg); subcontrol-position: right; border-radius: 5px; padding: 2px; }
 QTabBar::close-button:hover { background-color: %1; }
-QGroupBox { border: 1px solid %3; border-radius: 10px; margin-top: 10px; padding-top: 8px; }
-QGroupBox::title { subcontrol-origin: margin; left: 10px; padding: 0 4px; }
+QTabWidget::pane { border: 0px; }
+QGroupBox { border: 1px solid %3; border-radius: 12px; margin-top: 12px; padding-top: 10px; }
+QGroupBox::title { subcontrol-origin: margin; left: 12px; padding: 0 5px; }
+QDialog { background: palette(window); }
+QDockWidget { border: 0px; }
+QSplitter::handle { background: transparent; }
 
 QScrollBar:vertical { width: 10px; background: transparent; margin: 0; }
 QScrollBar::handle:vertical { background: %5; border-radius: 5px; min-height: 30px; }
@@ -201,6 +279,6 @@ QScrollBar::handle:horizontal { background: %5; border-radius: 5px; min-width: 3
 QScrollBar::add-line, QScrollBar::sub-line { width: 0px; height: 0px; }
 QScrollBar::add-page, QScrollBar::sub-page { background: transparent; }
 
-QToolTip { background-color: palette(base); color: palette(text); border: 1px solid %3; border-radius: 6px; padding: 4px 8px; }
-)").arg(hover, pressed, line, accent, dark ? QStringLiteral("#4a4e59") : QStringLiteral("#bfc3cc"), dark ? QStringLiteral("dark") : QStringLiteral("light"));
+QToolTip { background-color: %7; color: palette(text); border: 1px solid %3; border-radius: 8px; padding: 5px 9px; }
+)").arg(hover, pressed, line, accent, handle, folder, panel, field, dark ? QStringLiteral("#8a8f9c") : QStringLiteral("#b7bcc8"));
 }

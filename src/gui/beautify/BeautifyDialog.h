@@ -26,6 +26,7 @@
 class QComboBox;
 class QLabel;
 class QSlider;
+class QButtonGroup;
 
 class BeautifyDialog : public QDialog
 {
@@ -34,9 +35,13 @@ public:
 	explicit BeautifyDialog(const QImage &image, QWidget *parent = nullptr);
 	QImage result() const;
 
+protected:
+	void resizeEvent(QResizeEvent *event) override;
+
 private:
 	QImage mImage;
-	QComboBox *mPresetCombo;
+	QButtonGroup *mSwatches;
+	QComboBox *mRatioCombo;
 	QSlider *mPaddingSlider;
 	QSlider *mRadiusSlider;
 	QSlider *mShadowSlider;
@@ -45,6 +50,7 @@ private:
 	BeautifyOptions options() const;
 	void updatePreview();
 	void saveOptions() const;
+	QWidget *createSlider(const QString &title, QSlider *slider, int maximum);
 };
 
 #endif //KSNIP_BEAUTIFYDIALOG_H

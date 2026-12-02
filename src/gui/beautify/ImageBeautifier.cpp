@@ -24,15 +24,24 @@
 
 QList<BeautifyPreset> ImageBeautifier::presets()
 {
+	auto name = [](const char *text) { return QCoreApplication::translate("ImageBeautifier", text); };
+	auto g = [&](const char *n, uint from, uint to) { return BeautifyPreset{ name(n), QColor::fromRgb(from), QColor::fromRgb(to), false, 0 }; };
 	return {
-		{ QCoreApplication::translate("ImageBeautifier", "Ocean"), QColor(0x36, 0xd1, 0xdc), QColor(0x5b, 0x86, 0xe5), false },
-		{ QCoreApplication::translate("ImageBeautifier", "Sunset"), QColor(0xff, 0x9a, 0x5a), QColor(0xe8, 0x4a, 0x8a), false },
-		{ QCoreApplication::translate("ImageBeautifier", "Violet"), QColor(0x8e, 0x6b, 0xff), QColor(0x4a, 0x2f, 0xc4), false },
-		{ QCoreApplication::translate("ImageBeautifier", "Mint"), QColor(0x7e, 0xe8, 0xb0), QColor(0x2a, 0xa8, 0x8a), false },
-		{ QCoreApplication::translate("ImageBeautifier", "Slate"), QColor(0x4a, 0x55, 0x68), QColor(0x1f, 0x25, 0x30), false },
-		{ QCoreApplication::translate("ImageBeautifier", "Soft white"), QColor(0xf6, 0xf7, 0xfb), QColor(0xdd, 0xe1, 0xea), false },
-		{ QCoreApplication::translate("ImageBeautifier", "Transparent"), QColor(), QColor(), true },
+		g("Ocean", 0x36d1dc, 0x5b86e5), g("Sunset", 0xff9a5a, 0xe84a8a), g("Violet", 0x8e6bff, 0x4a2fc4), g("Mint", 0x7ee8b0, 0x2aa88a),
+		g("Aurora", 0x7cf7d4, 0x7b5cff), g("Candy", 0xff7eb3, 0xff758c), g("Peach", 0xffd1a9, 0xff8fa3), g("Flame", 0xf12711, 0xf5af19),
+		g("Sky", 0x56ccf2, 0x2f80ed), g("Lagoon", 0x43cea2, 0x185a9d), g("Berry", 0x8e2de2, 0x4a00e0), g("Cherry", 0xeb3349, 0xf45c43),
+		g("Fresh", 0xa8ff78, 0x78ffd6), g("Lemon", 0xfceabb, 0xf8b500), g("Cotton", 0xfbc2eb, 0xa6c1ee), g("Rose", 0xf4c4f3, 0xfc67fa),
+		g("Dusk", 0x2b5876, 0x4e4376), g("Forest", 0x134e5e, 0x71b280), g("Midnight", 0x0f2027, 0x2c5364), g("Graphite", 0x232526, 0x5a5d60),
+		g("Slate", 0x4a5568, 0x1f2530), g("Soft white", 0xf6f7fb, 0xdde1ea), g("Paper", 0xffffff, 0xf0f0f0), g("Ink", 0x111111, 0x000000),
+		{ name("Blurred screenshot"), QColor(), QColor(), false, 2 },
+		{ name("Dark blurred screenshot"), QColor(), QColor(), false, 3 },
+		{ name("Transparent"), QColor(), QColor(), true, 1 },
 	};
+}
+
+QStringList ImageBeautifier::ratioNames()
+{
+	return { QCoreApplication::translate("ImageBeautifier", "Automatic"), QStringLiteral("16:9"), QStringLiteral("9:16"), QStringLiteral("1:1"), QStringLiteral("4:3"), QStringLiteral("3:4"), QStringLiteral("4:5") };
 }
 
 QImage ImageBeautifier::apply(const QImage &image, const BeautifyOptions &options)
@@ -47,23 +56,36 @@ QImage ImageBeautifier::apply(const QImage &image, const BeautifyOptions &option
 	auto radius = qMax(0, options.cornerRadius);
 	auto shadow = qMax(0, options.shadow);
 
-	// Leave room for the shadow even when there is no padding
-	auto outer = padding;
-	QImage result(image.width() + 2 * outer, image.height() + 2 * outer, QImage::Format_ARGB32_Premultiplied);
+	// The picture sits in the middle, the canvas grows to the chosen shape
+	int width = image.width() + 2 * padding;
+	int height = image.height() + 2 * padding;
+	static const double ratios[] = { 0, 16.0 / 9, 9.0 / 16, 1.0, 4.0 / 3, 3.0 / 4, 4.0 / 5 };
+	auto ratio = ratios[qBound(0, options.ratio, 6)];
+	if (ratio > 0) {
+		if (static_cast<double>(width) / height < ratio) { width = qRound(height * ratio); }
+		else { height = qRound(width / ratio); }
+	}
+	QImage result(width, height, QImage::Format_ARGB32_Premultiplied);
 	result.fill(Qt::transparent);
 
 	QPainter painter(&result);
 	painter.setRenderHint(QPainter::Antialiasing);
 	painter.setRenderHint(QPainter::SmoothPixmapTransform);
 
-	if (!preset.transparent && padding > 0) {
+	if (preset.kind == 2 || preset.kind == 3) {
+		// A heavily blurred, enlarged copy of the screenshot itself
+		auto tiny = image.scaled(qMax(4, width / 28), qMax(4, height / 28), Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);
+		auto blurred = tiny.scaled(width, height, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);
+		painter.drawImage(QPointF((width - blurred.width()) / 2.0, (height - blurred.height()) / 2.0), blurred);
+		if (preset.kind == 3) { painter.fillRect(result.rect(), QColor(0, 0, 0, 120)); }
+	} else if (!preset.transparent && (padding > 0 || ratio > 0)) {
 		QLinearGradient gradient(0, 0, result.width(), result.height());
 		gradient.setColorAt(0, preset.from);
 		gradient.setColorAt(1, preset.to);
 		painter.fillRect(result.rect(), gradient);
 	}
 
-	QRectF imageRect(outer, outer, image.width(), image.height());
+	QRectF imageRect((width - image.width()) / 2.0, (height - image.height()) / 2.0, image.width(), image.height());
 
 	if (shadow > 0) {
 		painter.setPen(Qt::NoPen);

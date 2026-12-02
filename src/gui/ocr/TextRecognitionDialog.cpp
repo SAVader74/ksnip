@@ -32,6 +32,7 @@ TextRecognitionDialog::TextRecognitionDialog(QWidget *parent) :
 	mCopyButton(new QPushButton(tr("Copy again"), this))
 {
 	setWindowTitle(tr("Text from image"));
+	setWindowFlag(Qt::WindowContextHelpButtonHint, false);
 	setAttribute(Qt::WA_DeleteOnClose);
 	resize(520, 380);
 
