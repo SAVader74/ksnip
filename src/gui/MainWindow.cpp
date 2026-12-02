@@ -192,6 +192,8 @@ void MainWindow::processCapture(const CaptureDto &capture)
 void MainWindow::processNewCapture(const CaptureDto &capture)
 {
 	mIsFreshCapture = true;
+	// The monitor the user just finished selecting on is where the editor should appear
+	mTargetScreen = QGuiApplication::screenAt(QCursor::pos());
 	processCapture(capture);
 	mIsFreshCapture = false;
 }
@@ -262,9 +264,23 @@ void MainWindow::fitWindowToImage()
 	QSize imageSize(qRound(image.width() / dpr), qRound(image.height() / dpr));
 	QSize target = imageSize + chrome + QSize(8, 8);
 
-	auto available = screen()->availableGeometry().size() - QSize(40, 40);
-	target = target.boundedTo(available).expandedTo(minimumSizeHint());
+	auto targetScreen = mTargetScreen ? mTargetScreen.data() : screen();
+	auto availableArea = targetScreen->availableGeometry();
+	auto frameExtra = frameSize() - size();
+	target = target.boundedTo(availableArea.size() - frameExtra).expandedTo(minimumSizeHint());
 	resize(target);
+
+	// Keep the whole window on that monitor: centre it when it is elsewhere, otherwise just nudge it inside
+	auto frame = target + frameExtra;
+	auto topLeft = pos();
+	if (targetScreen != screen() || !availableArea.contains(QRect(topLeft, frame))) {
+		if (targetScreen != screen()) {
+			topLeft = availableArea.center() - QPoint(frame.width() / 2, frame.height() / 2);
+		}
+		topLeft.setX(qBound(availableArea.left(), topLeft.x(), qMax(availableArea.left(), availableArea.right() - frame.width() + 1)));
+		topLeft.setY(qBound(availableArea.top(), topLeft.y(), qMax(availableArea.top(), availableArea.bottom() - frame.height() + 1)));
+		move(topLeft);
+	}
 }
 
 bool MainWindow::isWindowMaximized()

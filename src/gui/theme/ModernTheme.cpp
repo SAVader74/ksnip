@@ -191,6 +191,8 @@ QMenu::item:selected { background: %4; color: white; }
 QMenu::separator { height: 1px; background: %3; margin: 5px 8px; }
 
 QTabBar::tab { padding: 6px 14px; border-top-left-radius: 8px; border-top-right-radius: 8px; }
+QTabBar::close-button { image: url(:/icons/%6/tabclose.svg); subcontrol-position: right; border-radius: 4px; padding: 2px; }
+QTabBar::close-button:hover { background-color: %1; }
 QGroupBox { border: 1px solid %3; border-radius: 10px; margin-top: 10px; padding-top: 8px; }
 QGroupBox::title { subcontrol-origin: margin; left: 10px; padding: 0 4px; }
 
@@ -202,5 +204,5 @@ QScrollBar::add-line, QScrollBar::sub-line { width: 0px; height: 0px; }
 QScrollBar::add-page, QScrollBar::sub-page { background: transparent; }
 
 QToolTip { background-color: palette(base); color: palette(text); border: 1px solid %3; border-radius: 6px; padding: 4px 8px; }
-)").arg(hover, pressed, line, accent, dark ? QStringLiteral("#4a4e59") : QStringLiteral("#bfc3cc"));
+)").arg(hover, pressed, line, accent, dark ? QStringLiteral("#4a4e59") : QStringLiteral("#bfc3cc"), dark ? QStringLiteral("dark") : QStringLiteral("light"));
 }

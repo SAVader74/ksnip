@@ -120,6 +120,7 @@ private:
 	QAction *mBeautifyAction;
 	QPointer<CaptureThumbnailPopup> mThumbnailPopup;
 	bool mIsFreshCapture;
+	QPointer<QScreen> mTargetScreen;
 	QAction *mRotateAction;
 	QAction *mAddWatermarkAction;
 	QAction *mPasteAction;
