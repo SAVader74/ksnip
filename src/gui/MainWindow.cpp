@@ -202,6 +202,7 @@ void MainWindow::processImage(const CaptureDto &capture)
 	if (!mActionProcessor->isActionInProgress()) { 	// The action processor handles the showing of the main window
 		if (mIsFreshCapture && mConfig->thumbnailPopupEnabled()) {
 			mVisibilityHandler->restoreState();
+			mWindowResizer->resize(); // The editor may already be open behind the preview
 			showThumbnailPopup();
 		} else {
 			showDefault();
@@ -259,7 +260,7 @@ void MainWindow::fitWindowToImage()
 	auto chrome = size() - canvas->viewport()->size();
 	auto dpr = image.devicePixelRatio();
 	QSize imageSize(qRound(image.width() / dpr), qRound(image.height() / dpr));
-	QSize target = imageSize + chrome + QSize(4, 4);
+	QSize target = imageSize + chrome + QSize(8, 8);
 
 	auto available = screen()->availableGeometry().size() - QSize(40, 40);
 	target = target.boundedTo(available).expandedTo(minimumSizeHint());
