@@ -37,6 +37,7 @@
 #include "src/annotations/items/AnnotationNumber.h"
 #include "src/annotations/items/AnnotationNumberPointer.h"
 #include "src/annotations/items/AnnotationNumberArrow.h"
+#include "src/annotations/items/AnnotationArrowNumber.h"
 #include "src/annotations/items/AnnotationText.h"
 #include "src/annotations/items/AnnotationTextPointer.h"
 #include "src/annotations/items/AnnotationTextArrow.h"

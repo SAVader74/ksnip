@@ -144,6 +144,10 @@ AbstractAnnotationItem *AnnotationItemFactory::createItem(const QPointF &initPos
 			newItem = new AnnotationNumberArrow(initPosition, properties.staticCast<AnnotationTextProperties>());
 			mNumberManager->addItem(dynamic_cast<AnnotationNumberArrow *>(newItem));
 			break;
+		case Tools::ArrowNumber:
+			newItem = new AnnotationArrowNumber(initPosition, properties.staticCast<AnnotationTextProperties>());
+			mNumberManager->addItem(dynamic_cast<AnnotationNumberArrow *>(newItem));
+			break;
 		case Tools::Text:
 			newItem = new AnnotationText(initPosition, properties.staticCast<AnnotationTextProperties>());
 			break;
@@ -215,6 +219,10 @@ AbstractAnnotationItem *AnnotationItemFactory::cloneItem(const AbstractAnnotatio
 			break;
 		case Tools::NumberArrow:
 			newItem = new AnnotationNumberArrow(*(dynamic_cast<const AnnotationNumberArrow *>(item)));
+			mNumberManager->addItem(dynamic_cast<AnnotationNumberArrow *>(newItem));
+			break;
+		case Tools::ArrowNumber:
+			newItem = new AnnotationArrowNumber(*(dynamic_cast<const AnnotationArrowNumber *>(item)));
 			mNumberManager->addItem(dynamic_cast<AnnotationNumberArrow *>(newItem));
 			break;
 		case Tools::Text:

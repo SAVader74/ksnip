@@ -45,6 +45,7 @@ Config::Config(const QSharedPointer<ISettings> &settings) :
 		Tools::Number,
 		Tools::NumberPointer,
 		Tools::NumberArrow,
+		Tools::ArrowNumber,
 		Tools::Text,
 		Tools::TextPointer,
 		Tools::TextArrow,
@@ -589,6 +590,7 @@ QColor Config::defaultToolTextColor(Tools toolType)
 		case Tools::Number:
 		case Tools::NumberPointer:
 		case Tools::NumberArrow:
+		case Tools::ArrowNumber:
 			return { Qt::white };
 		default:
 			return { Qt::blue };
@@ -636,6 +638,7 @@ FillModes Config::defaultToolFillMode(Tools toolType)
 		case Tools::Duplicate:
 			return FillModes::NoBorderAndFill;
 		case Tools::NumberArrow:
+		case Tools::ArrowNumber:
 		case Tools::TextArrow:
 			return FillModes::NoBorderAndNoFill;
 		default:
@@ -652,6 +655,7 @@ QFont Config::defaultToolFont(Tools tool)
 		case Tools::Number:
 		case Tools::NumberPointer:
 		case Tools::NumberArrow:
+		case Tools::ArrowNumber:
 			return numberFont;
 		case Tools::Text:
 		case Tools::TextPointer:
@@ -679,6 +683,7 @@ bool Config::defaultShadowEnabled(Tools tool)
 		case Tools::Number:
 		case Tools::NumberPointer:
 		case Tools::NumberArrow:
+		case Tools::ArrowNumber:
 		case Tools::Arrow:
 		case Tools::DoubleArrow:
 		case Tools::Rect:

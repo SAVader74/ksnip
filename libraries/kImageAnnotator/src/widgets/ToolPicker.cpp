@@ -93,6 +93,8 @@ void ToolPicker::initGui()
 	menu->addAction(action);
 	action = createAction(tr("Number Arrow"), IconLoader::load(QLatin1String("numberArrow.svg")), Qt::Key_W, Tools::NumberArrow);
 	menu->addAction(action);
+	action = createAction(tr("Arrow Number"), IconLoader::load(QLatin1String("arrowNumber.svg")), Qt::Key_Y, Tools::ArrowNumber);
+	menu->addAction(action);
 	createButton(menu);
 
 	menu = new QMenu(this);

@@ -67,6 +67,7 @@ PropertiesPtr AnnotationPropertiesFactory::createPropertiesObject(Tools toolType
 		case Tools::Number:
 		case Tools::NumberPointer:
 		case Tools::NumberArrow:
+		case Tools::ArrowNumber:
 		case Tools::Text:
 		case Tools::TextPointer:
 		case Tools::TextArrow:

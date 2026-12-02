@@ -125,6 +125,7 @@ void ItemSettingsWidgetConfigurator::updateProperties() const
 		case Tools::Text:
 		case Tools::Number:
 		case Tools::NumberArrow:
+		case Tools::ArrowNumber:
 			setNoFillAndNoBorderVisible(true);
 			break;
 		case Tools::MarkerPen:
@@ -268,6 +269,7 @@ void ItemSettingsWidgetConfigurator::updateVisibility() const
 			setOpacityWidgetVisible(true);
 			break;
 		case Tools::NumberArrow:
+		case Tools::ArrowNumber:
 			setColorWidgetVisible(true);
 			setTextColorWidgetVisible(true);
 			setWidthWidgetVisible(true);
