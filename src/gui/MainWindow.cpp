@@ -19,6 +19,17 @@
  */
 
 #include "MainWindow.h"
+#include "src/backend/qr/QrReader.h"
+#include <QMessageBox>
+#include <QDialog>
+#include <QPlainTextEdit>
+#include <QPushButton>
+#include <QVBoxLayout>
+#include <QHBoxLayout>
+#include <QDesktopServices>
+#include <QUrl>
+#include <QClipboard>
+#include <QGuiApplication>
 #include "src/gui/beautify/BeautifyDialog.h"
 #include "src/gui/thumbnailPopup/CaptureThumbnailPopup.h"
 #include "src/gui/theme/ModernTheme.h"
@@ -60,6 +71,7 @@ MainWindow::MainWindow(DependencyInjector *dependencyInjector) :
 	mScrollCaptureAction(new QAction(this)),
 	mScrollCapturePending(false),
 	mTextAction(new QAction(this)),
+	mQrAction(new QAction(this)),
 	mIsFreshCapture(false),
 	mRotateAction(new QAction(this)),
 	mAddWatermarkAction(new QAction(this)),
@@ -423,6 +435,7 @@ void MainWindow::setEnablements(bool enabled)
 	mToolBar->setBeautifyEnabled(enabled);
 	mToolBar->setTextEnabled(enabled);
 	mTextAction->setEnabled(enabled);
+	mQrAction->setEnabled(enabled);
 	mSaveAsAction->setEnabled(enabled);
 	mSaveAllAction->setEnabled(enabled);
 	mPinAction->setEnabled(enabled);
@@ -560,6 +573,11 @@ void MainWindow::initGui()
 	mTextAction->setShortcut(Qt::CTRL | Qt::SHIFT | Qt::Key_T);
 	connect(mTextAction, &QAction::triggered, this, &MainWindow::showTextRecognition);
 
+	mQrAction->setText(tr("Read QR Code..."));
+	mQrAction->setToolTip(tr("Find QR codes in the image and show what they say"));
+	mQrAction->setShortcut(Qt::SHIFT | Qt::Key_Q);
+	connect(mQrAction, &QAction::triggered, this, &MainWindow::showQrReader);
+
 	mRotateAction->setText(tr("Rotate"));
 	mRotateAction->setToolTip(tr("Rotate Image"));
 	mRotateAction->setShortcut(Qt::SHIFT | Qt::Key_O);
@@ -683,6 +701,7 @@ void MainWindow::initGui()
 	menu->addAction(mBeautifyAction);
 	menu->addAction(mScrollCaptureAction);
 	menu->addAction(mTextAction);
+	menu->addAction(mQrAction);
 	menu->addAction(mCutAction);
 	menu->addAction(mAddWatermarkAction);
 	menu->addSeparator();
@@ -1030,6 +1049,61 @@ void MainWindow::showTextRecognition()
 	dialog->activateWindow();
 	recognizer->start();
 #endif
+}
+
+void MainWindow::showQrReader()
+{
+	auto image = mCaptureHandler->image();
+	if (image.isNull()) {
+		return;
+	}
+
+	auto parentWindow = mThumbnailPopup ? nullptr : this;
+	if (!QrReader::isAvailable()) {
+		QMessageBox::information(parentWindow, tr("Read QR Code"), tr("QR reading is not included in this build."));
+		return;
+	}
+
+	auto results = QrReader::read(image);
+	if (results.isEmpty()) {
+		QMessageBox::information(parentWindow, tr("Read QR Code"), tr("No QR code was found in this image. Try cropping closer to the code."));
+		return;
+	}
+
+	auto dialog = new QDialog(parentWindow);
+	dialog->setAttribute(Qt::WA_DeleteOnClose);
+	dialog->setWindowTitle(tr("QR Code"));
+	dialog->resize(480, 260);
+	auto layout = new QVBoxLayout(dialog);
+
+	QStringList lines;
+	for (const auto &result : results) {
+		lines.append(result.text);
+	}
+	auto text = new QPlainTextEdit(lines.join(QLatin1String("\n\n")), dialog);
+	text->setReadOnly(true);
+	layout->addWidget(text);
+
+	auto buttons = new QHBoxLayout;
+	auto copyButton = new QPushButton(tr("Copy"), dialog);
+	connect(copyButton, &QPushButton::clicked, dialog, [text]() { QGuiApplication::clipboard()->setText(text->toPlainText()); });
+	buttons->addWidget(copyButton);
+
+	auto firstText = results.first().text;
+	if (firstText.startsWith(QLatin1String("http://"), Qt::CaseInsensitive) || firstText.startsWith(QLatin1String("https://"), Qt::CaseInsensitive)) {
+		auto openButton = new QPushButton(tr("Open Link"), dialog);
+		connect(openButton, &QPushButton::clicked, dialog, [firstText]() { QDesktopServices::openUrl(QUrl(firstText)); });
+		buttons->addWidget(openButton);
+	}
+	buttons->addStretch(1);
+	auto closeButton = new QPushButton(tr("Close"), dialog);
+	connect(closeButton, &QPushButton::clicked, dialog, &QDialog::close);
+	buttons->addWidget(closeButton);
+	layout->addLayout(buttons);
+
+	dialog->show();
+	dialog->raise();
+	dialog->activateWindow();
 }
 
 void MainWindow::showThumbnailPopup()
