@@ -26,6 +26,11 @@
 #include <QFont>
 #include <QEvent>
 #include <QWidget>
+#include <QToolButton>
+#include <QToolTip>
+#include <QAction>
+#include <QHelpEvent>
+#include <QKeySequence>
 #ifdef _WIN32
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -69,6 +74,34 @@ private:
 	bool mDark;
 	QColor mCaption;
 	QColor mText;
+};
+
+// Adds the keyboard shortcut to the hover tip of tool buttons, e.g. "Crop Screen Capture (Shift+C)"
+class ShortcutTipFilter : public QObject
+{
+protected:
+	bool eventFilter(QObject *watched, QEvent *event) override
+	{
+		if (event->type() != QEvent::ToolTip) {
+			return false;
+		}
+		auto button = qobject_cast<QToolButton *>(watched);
+		if (button == nullptr || button->defaultAction() == nullptr) {
+			return false;
+		}
+		auto sequence = button->defaultAction()->shortcut();
+		if (sequence.isEmpty() || sequence == QKeySequence(Qt::Key_Undo) || sequence == QKeySequence(Qt::Key_Redo)) {
+			return false;
+		}
+		auto tip = button->toolTip();
+		auto keys = sequence.toString(QKeySequence::NativeText);
+		if (tip.isEmpty() || keys.isEmpty() || tip.contains(keys, Qt::CaseInsensitive) || tip.contains(QLatin1String("Shift+"), Qt::CaseInsensitive) || tip.contains(QLatin1String("Ctrl+"), Qt::CaseInsensitive)) {
+			return false;
+		}
+		auto helpEvent = static_cast<QHelpEvent *>(event);
+		QToolTip::showText(helpEvent->globalPos(), tip + QStringLiteral("  (") + keys + QLatin1Char(')'), button);
+		return true;
+	}
 };
 
 const QString Auto = QStringLiteral("Modern Auto");
@@ -143,6 +176,12 @@ QIcon ModernTheme::modeIcon(bool currentlyDark, const QColor &color)
 
 void ModernTheme::apply(QApplication &app, const QString &styleName)
 {
+	static ShortcutTipFilter *tipFilter = nullptr;
+	if (tipFilter == nullptr) {
+		tipFilter = new ShortcutTipFilter;
+		app.installEventFilter(tipFilter);
+	}
+
 	if (!isModernStyle(styleName)) {
 		app.setStyle(styleName);
 		return;
