@@ -23,12 +23,13 @@
 #include "AbstractSnippingArea.h"
 #include "src/common/platform/HdpiScaler.h"
 #include "src/backend/imageGrabber/WinWrapper.h"
+#include "WinSnapDetector.h"
 
 class WinSnippingArea : public AbstractSnippingArea
 {
 public:
     explicit WinSnippingArea(const QSharedPointer<IConfig> &config);
-    ~WinSnippingArea() override = default;
+    ~WinSnippingArea() override;
     QRect selectedRectArea() const override;
 
 protected:
@@ -36,6 +37,7 @@ protected:
     QSizeF getSize() const override;
     QPoint getGlobalCursorPosition() const override;
     QPointF getPosition() const override;
+    void requestSnapRect(const QPoint &widgetPos) override;
 
 private:
     QPointF mScalePosition;
@@ -44,6 +46,7 @@ private:
     WinWrapper mWinWrapper;
     bool mIsFullScreenSizeSet;
     bool mIsMultipleScaledScreens;
+    WinSnapDetector *mSnapDetector;
 
     void setupScalingVariables();
 

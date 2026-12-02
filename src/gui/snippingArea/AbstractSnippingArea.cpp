@@ -147,6 +147,9 @@ void AbstractSnippingArea::mouseMoveEvent(QMouseEvent *event)
     mSelector->handleMouseMove(pos);
     mSelectorInfoText->handleMouseMove(pos);
     mResizerInfoText->handleMouseMove(pos);
+    if (mSelector->isActive() && !mSelector->isMouseDown()) {
+        requestSnapRect(pos);
+    }
     update();
     QWidget::mouseMoveEvent(event);
 }
@@ -293,6 +296,24 @@ QPointF AbstractSnippingArea::getPosition() const
 QRectF AbstractSnippingArea::getGeometry() const
 {
     return { getPosition(), getSize() };
+}
+
+void AbstractSnippingArea::requestSnapRect(const QPoint &widgetPos)
+{
+	Q_UNUSED(widgetPos)
+}
+
+void AbstractSnippingArea::applySnapRect(const QRect &widgetRect, const QPoint &forPos)
+{
+	// Ignore results that arrive after the cursor already left the box
+	auto currentPos = mapFromGlobal(QCursor::pos());
+	if (!mSelector->isActive() || mSelector->isMouseDown() || (!widgetRect.isEmpty() && !widgetRect.contains(currentPos))) {
+		return;
+	}
+
+	Q_UNUSED(forPos)
+	mSelector->setSnapRect(widgetRect);
+	update();
 }
 
 void AbstractSnippingArea::updateCursor(const QCursor &cursor)

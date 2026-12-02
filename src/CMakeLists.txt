@@ -211,6 +211,7 @@ elseif (WIN32)
                 ${CMAKE_SOURCE_DIR}/src/backend/imageGrabber/WinImageGrabber.cpp
                 ${CMAKE_SOURCE_DIR}/src/backend/imageGrabber/WinWrapper.cpp
                 ${CMAKE_SOURCE_DIR}/src/gui/snippingArea/WinSnippingArea.cpp
+                ${CMAKE_SOURCE_DIR}/src/gui/snippingArea/WinSnapDetector.cpp
                 ${CMAKE_SOURCE_DIR}/src/gui/globalHotKeys/keyHandler/WinKeyHandler.cpp
                 ${CMAKE_SOURCE_DIR}/src/gui/globalHotKeys/KeySequenceToWinKeyCodeTranslator.cpp
                 ${CMAKE_SOURCE_DIR}/src/gui/modelessWindows/ocrWindow/WinOcrWindow.cpp
@@ -302,6 +303,9 @@ elseif (WIN32)
 				kImageAnnotator::kImageAnnotator
                 kColorPicker
                 Dwmapi
+                Ole32
+                OleAut32
+                Uuid
                 )
 endif ()
 

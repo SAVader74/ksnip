@@ -19,12 +19,17 @@
 
 #include "SnippingAreaSelector.h"
 
+namespace {
+const qreal DragThreshold = 5;
+}
+
 SnippingAreaSelector::SnippingAreaSelector(const QSharedPointer<IConfig> &config, QObject *parent) :
 	QObject(parent),
 	mIsActive(false),
 	mConfig(config),
 	mIsMouseDown(false),
-	mMouseCursor()
+	mMouseCursor(),
+	mHasDragged(false)
 {
 
 }
@@ -46,6 +51,9 @@ void SnippingAreaSelector::deactivate()
 	mIsActive = false;
 	mIsMouseDown = false;
 	mMouseDownPos = {};
+	mSnapRect = {};
+	mSnapRectOnPress = {};
+	mHasDragged = false;
 }
 
 void SnippingAreaSelector::paint(QPainter *painter)
@@ -75,6 +83,8 @@ void SnippingAreaSelector::handleMousePress(const QPointF &pos)
 {
 	if(mIsActive) {
 		mMouseDownPos = pos;
+		mSnapRectOnPress = mSnapRect;
+		mHasDragged = false;
 		setIsMouseDown(true);
 		rectChanged(QRectF(mMouseDownPos, mMouseDownPos));
 	}
@@ -83,6 +93,10 @@ void SnippingAreaSelector::handleMousePress(const QPointF &pos)
 void SnippingAreaSelector::handleMouseRelease()
 {
 	if(mIsActive) {
+		// A click without dragging snaps to the box that was highlighted
+		if(mIsMouseDown && !mHasDragged && !mSnapRectOnPress.isEmpty()) {
+			updateCurrentRect(mSnapRectOnPress, mMouseDownPos);
+		}
 		setIsMouseDown(false);
 	}
 }
@@ -91,12 +105,30 @@ void SnippingAreaSelector::handleMouseMove(const QPointF &pos)
 {
 	if(mIsActive) {
 		if(mIsMouseDown) {
+			if((pos - mMouseDownPos).manhattanLength() > DragThreshold) {
+				mHasDragged = true;
+			}
 			const auto rect = QRectF(mMouseDownPos, pos).normalized();
 			updateCurrentRect(rect, pos);
 		}
 
 		updateAdorner(pos);
 	}
+}
+
+bool SnippingAreaSelector::isMouseDown() const
+{
+	return mIsMouseDown;
+}
+
+void SnippingAreaSelector::setSnapRect(const QRectF &rect)
+{
+	if(!mIsActive || mIsMouseDown) {
+		return;
+	}
+
+	mSnapRect = rect;
+	updateCurrentRect(rect, {});
 }
 
 void SnippingAreaSelector::handleKeyPress(QKeyEvent *event)

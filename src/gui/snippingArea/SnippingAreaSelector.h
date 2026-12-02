@@ -42,6 +42,8 @@ public:
 	void handleMouseMove(const QPointF &pos);
 	void handleKeyPress(QKeyEvent *event);
 	void setBackgroundImage(const QPixmap *background);
+	bool isMouseDown() const;
+	void setSnapRect(const QRectF &rect);
 
 signals:
 	void rectChanged(const QRectF &rect);
@@ -58,6 +60,9 @@ private:
 	QColor mAdornerColor;
 	QColor mCursorColor;
 	QCursor mMouseCursor;
+	QRectF mSnapRect;
+	QRectF mSnapRectOnPress;
+	bool mHasDragged;
 
 	void setupAdorner();
 	void setIsMouseDown(bool isMouseDown);

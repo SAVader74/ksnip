@@ -67,6 +67,9 @@ protected:
 	virtual QPointF getPosition() const;
 	virtual QRectF getGeometry() const;
 	virtual void showSnippingArea();
+	// Platforms that can detect boxes under the cursor override this and call applySnapRect later
+	virtual void requestSnapRect(const QPoint &widgetPos);
+	void applySnapRect(const QRect &widgetRect, const QPoint &forPos);
 	QRect getCaptureArea() const;
 	QRect getGlobalCaptureArea() const;
 

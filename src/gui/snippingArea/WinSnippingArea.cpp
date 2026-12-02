@@ -23,7 +23,8 @@
 WinSnippingArea::WinSnippingArea(const QSharedPointer<IConfig> &config) :
     AbstractSnippingArea(config),
     mIsFullScreenSizeSet(false),
-    mIsMultipleScaledScreens(false)
+    mIsMultipleScaledScreens(false),
+    mSnapDetector(new WinSnapDetector(this))
 {
     setWindowFlags(windowFlags() | Qt::Tool);
 
@@ -31,6 +32,31 @@ WinSnippingArea::WinSnippingArea(const QSharedPointer<IConfig> &config) :
     connect(qGuiApp, &QGuiApplication::screenAdded, this, &WinSnippingArea::init);
 
     init();
+
+    connect(mSnapDetector, &WinSnapDetector::detected, this, [this](const QPoint &, const QRect &physicalRect) {
+        if (physicalRect.isEmpty()) {
+            applySnapRect({}, {});
+            return;
+        }
+
+        // Screen pixels back to the coordinates the snipping area uses, the reverse of selectedRectArea
+        auto imageRect = physicalRect.translated(-mFullScreenRect.topLeft());
+        applySnapRect(mHdpiScaler.unscale(imageRect), {});
+    });
+    mSnapDetector->start();
+}
+
+WinSnippingArea::~WinSnippingArea()
+{
+    mSnapDetector->disconnect(this);
+    delete mSnapDetector;
+    mSnapDetector = nullptr;
+}
+
+void WinSnippingArea::requestSnapRect(const QPoint &widgetPos)
+{
+    auto physicalPos = mHdpiScaler.scale(QRect(widgetPos, QSize(0, 0))).topLeft() + mFullScreenRect.topLeft();
+    mSnapDetector->request(physicalPos);
 }
 
 QRect WinSnippingArea::selectedRectArea() const
