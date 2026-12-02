@@ -401,7 +401,7 @@ void MainWindow::updateApplicationTitle()
 {
 	auto path = mCaptureHandler->path();
 	auto isUnsaved = !mCaptureHandler->isSaved();
-	auto applicationTitle = ApplicationTitleProvider::getApplicationTitle(QApplication::applicationName(), path, tr("Unsaved"), isUnsaved);
+	auto applicationTitle = ApplicationTitleProvider::getApplicationTitle(QApplication::applicationName() + QLatin1Char(' ') + QApplication::applicationVersion(), path, tr("Unsaved"), isUnsaved);
 	setWindowTitle(applicationTitle);
 }
 
