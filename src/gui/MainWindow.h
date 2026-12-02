@@ -51,6 +51,7 @@
 #include "src/gui/windowResizer/WindowResizer.h"
 #include "src/widgets/MainToolBar.h"
 #include "src/widgets/BottomActionBar.h"
+#include "src/widgets/CaptureBar.h"
 #include "src/backend/uploader/UploadHandler.h"
 #include "src/backend/CapturePrinter.h"
 #include "src/backend/imageGrabber/IImageGrabber.h"
@@ -120,6 +121,9 @@ private:
 	QAction *mScaleAction;
 	QAction *mBeautifyAction;
 	BottomActionBar *mBottomActionBar;
+	CaptureBar *mCaptureBar;
+	QAction *mCaptureBarAction;
+	int mPostCaptureAction; // 0 nothing, 1 read text, 2 read QR code
 	QAction *mScrollCaptureAction;
 	bool mScrollCapturePending;
 	QAction *mTextAction;
@@ -204,6 +208,8 @@ private slots:
 	void showBeautifyDialog();
 	void showTextRecognition();
 	void showQrReader();
+	void showCaptureBar();
+	void startBarCapture(CaptureModes mode, int postAction);
 	void startScrollCapture();
 	void runScrollCapture(const CaptureDto &capture);
 	void showThumbnailPopup();

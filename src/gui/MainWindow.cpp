@@ -19,6 +19,7 @@
  */
 
 #include "MainWindow.h"
+#include <QTimer>
 #include "src/backend/qr/QrReader.h"
 #include <QMessageBox>
 #include <QDialog>
@@ -68,6 +69,9 @@ MainWindow::MainWindow(DependencyInjector *dependencyInjector) :
 	mScaleAction(new QAction(this)),
 	mBeautifyAction(new QAction(this)),
 	mBottomActionBar(nullptr),
+	mCaptureBar(nullptr),
+	mCaptureBarAction(new QAction(this)),
+	mPostCaptureAction(0),
 	mScrollCaptureAction(new QAction(this)),
 	mScrollCapturePending(false),
 	mTextAction(new QAction(this)),
@@ -213,6 +217,9 @@ void MainWindow::processCapture(const CaptureDto &capture)
 
 void MainWindow::processNewCapture(const CaptureDto &capture)
 {
+	if (mCaptureBar != nullptr && mScrollCapturePending) {
+		mCaptureBar->showAtBottom();
+	}
 	if (mScrollCapturePending) {
 		mScrollCapturePending = false;
 		runScrollCapture(capture);
@@ -224,6 +231,17 @@ void MainWindow::processNewCapture(const CaptureDto &capture)
 	mTargetScreen = QGuiApplication::screenAt(QCursor::pos());
 	processCapture(capture);
 	mIsFreshCapture = false;
+
+	if (mCaptureBar != nullptr) {
+		mCaptureBar->showAtBottom();
+	}
+	auto postAction = mPostCaptureAction;
+	mPostCaptureAction = 0;
+	if (postAction == 1) {
+		showTextRecognition();
+	} else if (postAction == 2) {
+		showQrReader();
+	}
 }
 
 void MainWindow::processImage(const CaptureDto &capture)
@@ -463,6 +481,7 @@ void MainWindow::loadSettings()
 
 void MainWindow::triggerCapture(CaptureModes captureMode)
 {
+	mPostCaptureAction = 0;
 	if(!mCaptureHandler->canTakeNew()){
 		return;
 	}
@@ -572,6 +591,11 @@ void MainWindow::initGui()
 	mTextAction->setToolTip(tr("Read the text in the image and copy it to the clipboard"));
 	mTextAction->setShortcut(Qt::CTRL | Qt::SHIFT | Qt::Key_T);
 	connect(mTextAction, &QAction::triggered, this, &MainWindow::showTextRecognition);
+
+	mCaptureBarAction->setText(tr("Capture Bar"));
+	mCaptureBarAction->setToolTip(tr("Show a small floating bar to pick area, window, scrolling, timer, text or QR code"));
+	mCaptureBarAction->setShortcut(Qt::CTRL | Qt::SHIFT | Qt::Key_B);
+	connect(mCaptureBarAction, &QAction::triggered, this, &MainWindow::showCaptureBar);
 
 	mQrAction->setText(tr("Read QR Code..."));
 	mQrAction->setToolTip(tr("Find QR codes in the image and show what they say"));
@@ -711,6 +735,7 @@ void MainWindow::initGui()
 	menu->addAction(mToggleDocksAction);
 	menu->addAction(mModifyCanvasAction);
 	menu = menuBar()->addMenu(tr("&Options"));
+	menu->addAction(mCaptureBarAction);
 	menu->addAction(mPinAction);
 	menu->addAction(mOcrAction);
 	menu->addAction(mSettingsAction);
@@ -936,6 +961,10 @@ void MainWindow::sessionFinished()
 
 void MainWindow::captureCanceled()
 {
+	mPostCaptureAction = 0;
+	if (mCaptureBar != nullptr) {
+		mCaptureBar->showAtBottom();
+	}
 	mVisibilityHandler->restoreState();
 }
 
@@ -1049,6 +1078,42 @@ void MainWindow::showTextRecognition()
 	dialog->activateWindow();
 	recognizer->start();
 #endif
+}
+
+void MainWindow::showCaptureBar()
+{
+	if (mCaptureBar == nullptr) {
+		mCaptureBar = new CaptureBar(nullptr);
+		connect(mCaptureBar, &CaptureBar::areaRequested, this, [this]() { startBarCapture(CaptureModes::RectArea, 0); });
+		connect(mCaptureBar, &CaptureBar::windowRequested, this, [this]() { startBarCapture(CaptureModes::ActiveWindow, 0); });
+		connect(mCaptureBar, &CaptureBar::fullScreenRequested, this, [this]() { startBarCapture(CaptureModes::FullScreen, 0); });
+		connect(mCaptureBar, &CaptureBar::textRequested, this, [this]() { startBarCapture(CaptureModes::RectArea, 1); });
+		connect(mCaptureBar, &CaptureBar::qrRequested, this, [this]() { startBarCapture(CaptureModes::RectArea, 2); });
+		connect(mCaptureBar, &CaptureBar::scrollRequested, this, [this]() {
+			mCaptureBar->hide();
+			QTimer::singleShot(200, this, &MainWindow::startScrollCapture);
+		});
+	}
+	mCaptureBar->showAtBottom();
+}
+
+void MainWindow::startBarCapture(CaptureModes mode, int postAction)
+{
+	if (!mCaptureHandler->canTakeNew()) {
+		return;
+	}
+	auto delay = mCaptureBar->delaySeconds();
+	mCaptureBar->hide();
+	// Give the bar a moment to disappear so it is not part of the picture
+	QTimer::singleShot(200, this, [this, mode, postAction, delay]() {
+		if (!mCaptureHandler->canTakeNew()) {
+			mCaptureBar->showAtBottom();
+			return;
+		}
+		mConfig->setCaptureMode(mode);
+		capture(mode, mConfig->captureCursor(), qMax(mConfig->captureDelay(), delay * 1000));
+		mPostCaptureAction = postAction;
+	});
 }
 
 void MainWindow::showQrReader()
