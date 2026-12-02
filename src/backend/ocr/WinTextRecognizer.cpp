@@ -24,6 +24,7 @@
 #include <winrt/Windows.Storage.Streams.h>
 
 #include "WinTextRecognizer.h"
+#include "AiTextRecognizer.h"
 
 #include <limits>
 #include <QRegularExpression>
@@ -234,6 +235,14 @@ void WinTextRecognizer::run()
 {
 	QString language;
 	QString error;
-	auto text = recognizeBest(mImage, language, error);
+	QString text;
+	QString aiError;
+	if (AiTextRecognizer::isAvailable() && AiTextRecognizer::recognize(mImage, text, aiError) && !text.trimmed().isEmpty()) {
+		emit recognized(text, QStringLiteral("AI, offline"), QString());
+		return;
+	}
+
+	// The AI reader is missing or found nothing, the Windows reader is the fallback
+	text = recognizeBest(mImage, language, error);
 	emit recognized(text, language, error);
 }
