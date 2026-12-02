@@ -101,6 +101,7 @@ set(KSNIP_SRCS
 	${CMAKE_SOURCE_DIR}/src/gui/thumbnailPopup/CaptureThumbnailPopup.cpp
 	${CMAKE_SOURCE_DIR}/src/gui/beautify/ImageBeautifier.cpp
 	${CMAKE_SOURCE_DIR}/src/gui/beautify/BeautifyDialog.cpp
+	${CMAKE_SOURCE_DIR}/src/gui/ocr/TextRecognitionDialog.cpp
 	${CMAKE_SOURCE_DIR}/src/gui/snippingArea/SnippingAreaSelectorInfoText.cpp
 	${CMAKE_SOURCE_DIR}/src/gui/snippingArea/SnippingAreaResizerInfoText.cpp
 	${CMAKE_SOURCE_DIR}/src/gui/snippingArea/AbstractSnippingAreaInfoText.cpp
@@ -216,6 +217,7 @@ elseif (WIN32)
                 ${CMAKE_SOURCE_DIR}/src/backend/imageGrabber/WinWrapper.cpp
                 ${CMAKE_SOURCE_DIR}/src/gui/snippingArea/WinSnippingArea.cpp
                 ${CMAKE_SOURCE_DIR}/src/gui/snippingArea/WinSnapDetector.cpp
+                ${CMAKE_SOURCE_DIR}/src/backend/ocr/WinTextRecognizer.cpp
                 ${CMAKE_SOURCE_DIR}/src/gui/globalHotKeys/keyHandler/WinKeyHandler.cpp
                 ${CMAKE_SOURCE_DIR}/src/gui/globalHotKeys/KeySequenceToWinKeyCodeTranslator.cpp
                 ${CMAKE_SOURCE_DIR}/src/gui/modelessWindows/ocrWindow/WinOcrWindow.cpp
@@ -310,10 +312,16 @@ elseif (WIN32)
                 Ole32
                 OleAut32
                 Uuid
+                WindowsApp
                 )
 endif ()
 
 target_link_libraries(ksnip ${DEPENDENCY_LIBRARIES})
+
+if (WIN32)
+        # C++/WinRT (used for the built-in Windows text recognition) needs C++17 or newer
+        set_source_files_properties(${CMAKE_SOURCE_DIR}/src/backend/ocr/WinTextRecognizer.cpp PROPERTIES COMPILE_FLAGS "/std:c++20 /EHsc")
+endif ()
 
 # install target
 if (WIN32)

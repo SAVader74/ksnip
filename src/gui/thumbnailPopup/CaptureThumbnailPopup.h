@@ -40,6 +40,7 @@ signals:
 	void saveRequested();
 	void editRequested();
 	void beautifyRequested();
+	void textRequested();
 
 protected:
 	void paintEvent(QPaintEvent *event) override;

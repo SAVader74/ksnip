@@ -118,6 +118,7 @@ private:
 	QAction *mOpenImageAction;
 	QAction *mScaleAction;
 	QAction *mBeautifyAction;
+	QAction *mTextAction;
 	QPointer<CaptureThumbnailPopup> mThumbnailPopup;
 	bool mIsFreshCapture;
 	QPointer<QScreen> mTargetScreen;
@@ -196,6 +197,7 @@ private slots:
 	void showOcrWindow();
 	void processNewCapture(const CaptureDto &capture);
 	void showBeautifyDialog();
+	void showTextRecognition();
 	void showThumbnailPopup();
 	void toggleColorMode();
 	void fitWindowToImage();

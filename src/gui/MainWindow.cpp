@@ -22,6 +22,10 @@
 #include "src/gui/beautify/BeautifyDialog.h"
 #include "src/gui/thumbnailPopup/CaptureThumbnailPopup.h"
 #include "src/gui/theme/ModernTheme.h"
+#include "src/gui/ocr/TextRecognitionDialog.h"
+#ifdef _WIN32
+#include "src/backend/ocr/WinTextRecognizer.h"
+#endif
 #include <QProcess>
 
 MainWindow::MainWindow(DependencyInjector *dependencyInjector) :
@@ -50,6 +54,7 @@ MainWindow::MainWindow(DependencyInjector *dependencyInjector) :
 	mOpenImageAction(new QAction(this)),
 	mScaleAction(new QAction(this)),
 	mBeautifyAction(new QAction(this)),
+	mTextAction(new QAction(this)),
 	mIsFreshCapture(false),
 	mRotateAction(new QAction(this)),
 	mAddWatermarkAction(new QAction(this)),
@@ -404,6 +409,8 @@ void MainWindow::setEnablements(bool enabled)
 	mToolBar->setCopyActionEnabled(enabled);
 	mToolBar->setCropEnabled(enabled);
 	mToolBar->setBeautifyEnabled(enabled);
+	mToolBar->setTextEnabled(enabled);
+	mTextAction->setEnabled(enabled);
 	mSaveAsAction->setEnabled(enabled);
 	mSaveAllAction->setEnabled(enabled);
 	mPinAction->setEnabled(enabled);
@@ -485,6 +492,7 @@ void MainWindow::initGui()
 	connect(mToolBar, &MainToolBar::captureDelayChanged, this, &MainWindow::captureDelayChanged);
 	connect(mToolBar, &MainToolBar::cropActionTriggered, mImageAnnotator, &IImageAnnotator::showCropper);
 	connect(mToolBar, &MainToolBar::beautifyActionTriggered, this, &MainWindow::showBeautifyDialog);
+	connect(mToolBar, &MainToolBar::textActionTriggered, this, &MainWindow::showTextRecognition);
 
 	mSaveAsAction->setText(tr("Save As..."));
 	mSaveAsAction->setShortcut(Qt::CTRL | Qt::SHIFT | Qt::Key_S);
@@ -525,6 +533,11 @@ void MainWindow::initGui()
 	mBeautifyAction->setToolTip(tr("Add a background, rounded corners and a shadow"));
 	mBeautifyAction->setShortcut(Qt::SHIFT | Qt::Key_B);
 	connect(mBeautifyAction, &QAction::triggered, this, &MainWindow::showBeautifyDialog);
+
+	mTextAction->setText(tr("Copy Text from Image..."));
+	mTextAction->setToolTip(tr("Read the text in the image and copy it to the clipboard"));
+	mTextAction->setShortcut(Qt::CTRL | Qt::SHIFT | Qt::Key_T);
+	connect(mTextAction, &QAction::triggered, this, &MainWindow::showTextRecognition);
 
 	mRotateAction->setText(tr("Rotate"));
 	mRotateAction->setToolTip(tr("Rotate Image"));
@@ -647,6 +660,7 @@ void MainWindow::initGui()
 	menu->addAction(mScaleAction);
 	menu->addAction(mRotateAction);
 	menu->addAction(mBeautifyAction);
+	menu->addAction(mTextAction);
 	menu->addAction(mCutAction);
 	menu->addAction(mAddWatermarkAction);
 	menu->addSeparator();
@@ -920,6 +934,25 @@ void MainWindow::showBeautifyDialog()
 	}
 }
 
+void MainWindow::showTextRecognition()
+{
+#ifdef _WIN32
+	auto image = mCaptureHandler->image();
+	if (image.isNull()) {
+		return;
+	}
+
+	auto dialog = new TextRecognitionDialog(mThumbnailPopup ? nullptr : this);
+	auto recognizer = new WinTextRecognizer(image, dialog);
+	connect(recognizer, &WinTextRecognizer::recognized, dialog, &TextRecognitionDialog::showResult);
+	connect(recognizer, &WinTextRecognizer::finished, recognizer, &QObject::deleteLater);
+	dialog->show();
+	dialog->raise();
+	dialog->activateWindow();
+	recognizer->start();
+#endif
+}
+
 void MainWindow::showThumbnailPopup()
 {
 	if (mThumbnailPopup) {
@@ -932,6 +965,7 @@ void MainWindow::showThumbnailPopup()
 	connect(popup, &CaptureThumbnailPopup::saveRequested, this, &MainWindow::saveClicked);
 	connect(popup, &CaptureThumbnailPopup::editRequested, this, &MainWindow::showDefault);
 	connect(popup, &CaptureThumbnailPopup::beautifyRequested, this, &MainWindow::showBeautifyDialog);
+	connect(popup, &CaptureThumbnailPopup::textRequested, this, &MainWindow::showTextRecognition);
 	popup->showInCorner();
 }
 

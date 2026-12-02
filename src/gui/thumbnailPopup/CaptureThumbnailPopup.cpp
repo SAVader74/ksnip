@@ -34,7 +34,7 @@
 
 namespace {
 const int Margin = 14;       // room for the shadow
-const int PreviewWidth = 300;
+const int PreviewWidth = 360;
 const int PreviewHeight = 170;
 const int Radius = 14;
 const int ButtonRowHeight = 44;
@@ -73,7 +73,7 @@ CaptureThumbnailPopup::CaptureThumbnailPopup(const QImage &image, QWidget *paren
 		button->setToolTip(tip);
 		button->setCursor(Qt::PointingHandCursor);
 		button->setToolButtonStyle(Qt::ToolButtonTextOnly);
-		button->setMinimumWidth(56);
+		button->setMinimumWidth(50);
 		connect(button, &QToolButton::clicked, this, signal);
 		connect(button, &QToolButton::clicked, this, &QWidget::close);
 		layout->addWidget(button);
@@ -82,6 +82,7 @@ CaptureThumbnailPopup::CaptureThumbnailPopup(const QImage &image, QWidget *paren
 	addButton(tr("Copy"), tr("Copy to clipboard"), &CaptureThumbnailPopup::copyRequested);
 	addButton(tr("Save"), tr("Save the image"), &CaptureThumbnailPopup::saveRequested);
 	addButton(tr("Edit"), tr("Open in the editor"), &CaptureThumbnailPopup::editRequested);
+	addButton(tr("Text"), tr("Read the text in the image and copy it"), &CaptureThumbnailPopup::textRequested);
 	addButton(tr("Beautify"), tr("Add a background, rounded corners and shadow"), &CaptureThumbnailPopup::beautifyRequested);
 
 	auto closeButton = new QToolButton(this);

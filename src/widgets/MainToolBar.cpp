@@ -31,6 +31,7 @@ MainToolBar::MainToolBar(
 	mCopyButton(new QToolButton(this)),
 	mCropButton(new QToolButton(this)),
 	mBeautifyButton(new QToolButton(this)),
+	mTextButton(new QToolButton(this)),
 	mUndoButton(new QToolButton(this)),
 	mRedoButton(new QToolButton(this)),
 	mCaptureModePicker(new CaptureModePicker(captureModes, iconLoader)),
@@ -41,6 +42,7 @@ MainToolBar::MainToolBar(
 	mCopyAction(new QAction(this)),
 	mCropAction(new QAction(this)),
 	mBeautifyAction(new QAction(this)),
+	mTextAction(new QAction(this)),
 	mUndoAction(undoAction),
 	mRedoAction(redoAction)
 {
@@ -75,6 +77,10 @@ MainToolBar::MainToolBar(
     mBeautifyButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
     mBeautifyButton->addAction(mBeautifyAction);
     mBeautifyButton->setDefaultAction(mBeautifyAction);
+
+    mTextButton->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    mTextButton->addAction(mTextAction);
+    mTextButton->setDefaultAction(mTextAction);
 
 	auto clockIcon = iconLoader->loadForTheme(QLatin1String("clock.svg"));
 	auto clockPixmap = clockIcon.pixmap(scaledSizeProvider->scaledSize(QSize(24, 24)));
@@ -119,6 +125,11 @@ MainToolBar::MainToolBar(
     mBeautifyAction->setIcon(iconLoader->loadForTheme(QLatin1String("beautify.svg")));
     connect(mBeautifyAction, &QAction::triggered, this, &MainToolBar::beautifyActionTriggered);
 
+    mTextAction->setText(tr("Text"));
+    mTextAction->setToolTip(tr("Read the text in the image and copy it (Ctrl+Shift+T)"));
+    mTextAction->setIcon(iconLoader->loadForTheme(QLatin1String("ocrtext.svg")));
+    connect(mTextAction, &QAction::triggered, this, &MainToolBar::textActionTriggered);
+
     setWindowTitle(tr("Tools"));
     setFloatable(false);
     setMovable(false);
@@ -132,6 +143,7 @@ MainToolBar::MainToolBar(
     addSeparator();
     addWidget(mCropButton);
     addWidget(mBeautifyButton);
+    addWidget(mTextButton);
     addSeparator();
     addWidget(mDelayLabel);
     addWidget(mDelayPicker);
@@ -172,6 +184,11 @@ void MainToolBar::setCopyActionEnabled(bool enabled)
 void MainToolBar::setBeautifyEnabled(bool enabled)
 {
     mBeautifyAction->setEnabled(enabled);
+}
+
+void MainToolBar::setTextEnabled(bool enabled)
+{
+    mTextAction->setEnabled(enabled);
 }
 
 void MainToolBar::setCropEnabled(bool enabled)
