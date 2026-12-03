@@ -32,6 +32,7 @@
 #include <QClipboard>
 #include <QGuiApplication>
 #include "src/gui/beautify/BeautifyDialog.h"
+#include "src/gui/removeBackground/RemoveBackgroundDialog.h"
 #include "src/gui/thumbnailPopup/CaptureThumbnailPopup.h"
 #include "src/gui/theme/ModernTheme.h"
 #include "src/widgets/BottomActionBar.h"
@@ -76,6 +77,7 @@ MainWindow::MainWindow(DependencyInjector *dependencyInjector) :
 	mScrollCapturePending(false),
 	mTextAction(new QAction(this)),
 	mQrAction(new QAction(this)),
+	mRemoveBackgroundAction(new QAction(this)),
 	mIsFreshCapture(false),
 	mRotateAction(new QAction(this)),
 	mAddWatermarkAction(new QAction(this)),
@@ -454,6 +456,7 @@ void MainWindow::setEnablements(bool enabled)
 	mToolBar->setTextEnabled(enabled);
 	mTextAction->setEnabled(enabled);
 	mQrAction->setEnabled(enabled);
+	mRemoveBackgroundAction->setEnabled(enabled);
 	mSaveAsAction->setEnabled(enabled);
 	mSaveAllAction->setEnabled(enabled);
 	mPinAction->setEnabled(enabled);
@@ -597,6 +600,11 @@ void MainWindow::initGui()
 	mCaptureBarAction->setShortcut(Qt::CTRL | Qt::SHIFT | Qt::Key_B);
 	connect(mCaptureBarAction, &QAction::triggered, this, &MainWindow::showCaptureBar);
 
+	mRemoveBackgroundAction->setText(tr("Remove Background..."));
+	mRemoveBackgroundAction->setToolTip(tr("Make the background of the picture transparent, for a transparent PNG"));
+	mRemoveBackgroundAction->setShortcut(Qt::SHIFT | Qt::Key_R);
+	connect(mRemoveBackgroundAction, &QAction::triggered, this, &MainWindow::showRemoveBackgroundDialog);
+
 	mQrAction->setText(tr("Read QR Code..."));
 	mQrAction->setToolTip(tr("Find QR codes in the image and show what they say"));
 	mQrAction->setShortcut(Qt::SHIFT | Qt::Key_Q);
@@ -726,6 +734,7 @@ void MainWindow::initGui()
 	menu->addAction(mScrollCaptureAction);
 	menu->addAction(mTextAction);
 	menu->addAction(mQrAction);
+	menu->addAction(mRemoveBackgroundAction);
 	menu->addAction(mCutAction);
 	menu->addAction(mAddWatermarkAction);
 	menu->addSeparator();
@@ -1114,6 +1123,22 @@ void MainWindow::startBarCapture(CaptureModes mode, int postAction)
 		capture(mode, mConfig->captureCursor(), qMax(mConfig->captureDelay(), delay * 1000));
 		mPostCaptureAction = postAction;
 	});
+}
+
+void MainWindow::showRemoveBackgroundDialog()
+{
+	auto image = mCaptureHandler->image();
+	if (image.isNull()) {
+		return;
+	}
+
+	mVisibilityHandler->enforceVisible();
+	RemoveBackgroundDialog dialog(image, this);
+	if (dialog.exec() == QDialog::Accepted) {
+		mCaptureHandler->load(CaptureDto(QPixmap::fromImage(dialog.result())));
+		captureChanged();
+		mWindowResizer->resize();
+	}
 }
 
 void MainWindow::showQrReader()

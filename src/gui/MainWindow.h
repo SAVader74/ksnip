@@ -128,6 +128,7 @@ private:
 	bool mScrollCapturePending;
 	QAction *mTextAction;
 	QAction *mQrAction;
+	QAction *mRemoveBackgroundAction;
 	QPointer<CaptureThumbnailPopup> mThumbnailPopup;
 	bool mIsFreshCapture;
 	QPointer<QScreen> mTargetScreen;
@@ -208,6 +209,7 @@ private slots:
 	void showBeautifyDialog();
 	void showTextRecognition();
 	void showQrReader();
+	void showRemoveBackgroundDialog();
 	void showCaptureBar();
 	void startBarCapture(CaptureModes mode, int postAction);
 	void startScrollCapture();
