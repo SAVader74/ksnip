@@ -104,6 +104,7 @@ set(KSNIP_SRCS
 	${CMAKE_SOURCE_DIR}/src/widgets/BottomActionBar.cpp
 	${CMAKE_SOURCE_DIR}/src/widgets/CaptureBar.cpp
 	${CMAKE_SOURCE_DIR}/src/gui/removeBackground/RemoveBackgroundDialog.cpp
+	${CMAKE_SOURCE_DIR}/src/gui/combine/CombineDialog.cpp
 	${CMAKE_SOURCE_DIR}/src/gui/ocr/TextRecognitionDialog.cpp
 	${CMAKE_SOURCE_DIR}/src/gui/snippingArea/SnippingAreaSelectorInfoText.cpp
 	${CMAKE_SOURCE_DIR}/src/gui/snippingArea/SnippingAreaResizerInfoText.cpp

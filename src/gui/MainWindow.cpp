@@ -33,6 +33,7 @@
 #include <QGuiApplication>
 #include "src/gui/beautify/BeautifyDialog.h"
 #include "src/gui/removeBackground/RemoveBackgroundDialog.h"
+#include "src/gui/combine/CombineDialog.h"
 #include "src/gui/thumbnailPopup/CaptureThumbnailPopup.h"
 #include "src/gui/theme/ModernTheme.h"
 #include "src/widgets/BottomActionBar.h"
@@ -78,6 +79,7 @@ MainWindow::MainWindow(DependencyInjector *dependencyInjector) :
 	mTextAction(new QAction(this)),
 	mQrAction(new QAction(this)),
 	mRemoveBackgroundAction(new QAction(this)),
+	mCombineAction(new QAction(this)),
 	mIsFreshCapture(false),
 	mRotateAction(new QAction(this)),
 	mAddWatermarkAction(new QAction(this)),
@@ -605,6 +607,11 @@ void MainWindow::initGui()
 	mRemoveBackgroundAction->setShortcut(Qt::SHIFT | Qt::Key_R);
 	connect(mRemoveBackgroundAction, &QAction::triggered, this, &MainWindow::showRemoveBackgroundDialog);
 
+	mCombineAction->setText(tr("Combine Screenshots..."));
+	mCombineAction->setToolTip(tr("Join several pictures into one, side by side, stacked or in a grid"));
+	mCombineAction->setShortcut(Qt::SHIFT | Qt::Key_J);
+	connect(mCombineAction, &QAction::triggered, this, &MainWindow::showCombineDialog);
+
 	mQrAction->setText(tr("Read QR Code..."));
 	mQrAction->setToolTip(tr("Find QR codes in the image and show what they say"));
 	mQrAction->setShortcut(Qt::SHIFT | Qt::Key_Q);
@@ -735,6 +742,7 @@ void MainWindow::initGui()
 	menu->addAction(mTextAction);
 	menu->addAction(mQrAction);
 	menu->addAction(mRemoveBackgroundAction);
+	menu->addAction(mCombineAction);
 	menu->addAction(mCutAction);
 	menu->addAction(mAddWatermarkAction);
 	menu->addSeparator();
@@ -1135,6 +1143,17 @@ void MainWindow::showRemoveBackgroundDialog()
 	mVisibilityHandler->enforceVisible();
 	RemoveBackgroundDialog dialog(image, this);
 	if (dialog.exec() == QDialog::Accepted) {
+		mCaptureHandler->load(CaptureDto(QPixmap::fromImage(dialog.result())));
+		captureChanged();
+		mWindowResizer->resize();
+	}
+}
+
+void MainWindow::showCombineDialog()
+{
+	mVisibilityHandler->enforceVisible();
+	CombineDialog dialog(mCaptureHandler->image(), this);
+	if (dialog.exec() == QDialog::Accepted && !dialog.result().isNull()) {
 		mCaptureHandler->load(CaptureDto(QPixmap::fromImage(dialog.result())));
 		captureChanged();
 		mWindowResizer->resize();
